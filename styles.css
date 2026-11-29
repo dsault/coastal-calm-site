@@ -300,6 +300,13 @@ h1, h2, h3 {
   color: var(--muted);
 }
 
+.feature-item img {
+  width: 100%;
+  border-radius: 8px;
+  margin-bottom: 0.7rem;
+  display: block;
+}
+
 /* ========== Rooms ========== */
 .room-grid {
   display: grid;
