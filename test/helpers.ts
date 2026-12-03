@@ -9,7 +9,7 @@ export const PAGE_TOKEN = "page-access-token-123456";
 export function testEnv(overrides: Partial<Env> = {}): Env {
   return {
     XAI_API_KEY: XAI_KEY,
-    XAI_MODEL: "grok-3-mini",
+    XAI_MODEL: "grok-4.20-0309-non-reasoning",
     META_VERIFY_TOKEN: VERIFY_TOKEN,
     META_APP_SECRET: APP_SECRET,
     META_PAGE_ACCESS_TOKEN: PAGE_TOKEN,
