@@ -5,7 +5,7 @@ export const SITE_URL = "https://coastal-calm.com/";
 export const MESSENGER_URL = "https://m.me/61582908533946";
 export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61582908533946";
 export const GUIDE_DATE = "3 December 2026";
-export const DEFAULT_MODEL = "grok-3-mini";
+export const DEFAULT_MODEL = "grok-4.20-0309-non-reasoning";
 export const XAI_TEMPERATURE = 0.2;
 export const XAI_URL = "https://api.x.ai/v1/chat/completions";
 export const MESSENGER_TEXT_LIMIT = 2000;

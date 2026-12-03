@@ -10,7 +10,7 @@ Static pages, CSS, images, and the existing site routes are unchanged. `wrangler
 - `GET /api/messenger/webhook` for the Meta verify handshake.
 - `POST /api/messenger/webhook` for inbound Facebook Page and Instagram messages.
 
-The assistant calls the xAI Chat Completions API at `https://api.x.ai/v1/chat/completions`. Temperature is `0.2`. The model defaults to `grok-3-mini` and can be changed with `XAI_MODEL`.
+The assistant calls the xAI Chat Completions API at `https://api.x.ai/v1/chat/completions`. Temperature is `0.2`. The model defaults to `grok-4.20-0309-non-reasoning` and can be changed with `XAI_MODEL`.
 
 ## 1. Secrets
 
@@ -37,7 +37,7 @@ cp .dev.vars.example .dev.vars
 npx wrangler dev
 ```
 
-`XAI_MODEL` is optional. It is already set to `grok-3-mini` under `vars` in `wrangler.jsonc`. To use another model, change that value and deploy again. Use a model name made of letters, numbers, dots, underscores, colons, or hyphens, up to 64 characters. An unsafe value falls back to `grok-3-mini`.
+`XAI_MODEL` is optional. It is already set to `grok-4.20-0309-non-reasoning` under `vars` in `wrangler.jsonc`. To use another model, change that value and deploy again. Use a model name made of letters, numbers, dots, underscores, colons, or hyphens, up to 64 characters. An unsafe value falls back to `grok-4.20-0309-non-reasoning`.
 
 You can set secrets before or after the first deploy. The website widget keeps working as a static button either way. Until `XAI_API_KEY` is set, normal questions get a fallback with the resort phone, email, and Messenger link. Ferry times, pool hours, payment methods, karaoke and billiards fees, early check-in and late check-out fees, complaints, refund requests, and event quotes still get a scripted front desk reply, because those answers must not be guessed.
 

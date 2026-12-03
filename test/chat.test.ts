@@ -79,7 +79,7 @@ describe("chat payload handling", () => {
     assert.equal(captured.url, XAI_URL);
     assert.equal(captured.auth, `Bearer ${XAI_KEY}`);
     assert.equal(captured.body.temperature, XAI_TEMPERATURE);
-    assert.equal(captured.body.model, "grok-3-mini");
+    assert.equal(captured.body.model, "grok-4.20-0309-non-reasoning");
     const messages = captured.body.messages as { role: string; content: string }[];
     assert.equal(messages[0].role, "system");
     assert.match(messages[0].content, /Sitio Mahaba/);
@@ -90,8 +90,8 @@ describe("chat payload handling", () => {
 
   it("uses XAI_MODEL when it is a safe model name", () => {
     assert.equal(resolveModel(testEnv({ XAI_MODEL: "grok-4" })), "grok-4");
-    assert.equal(resolveModel(testEnv({ XAI_MODEL: "bad model" })), "grok-3-mini");
-    assert.equal(resolveModel(testEnv({ XAI_MODEL: "" })), "grok-3-mini");
+    assert.equal(resolveModel(testEnv({ XAI_MODEL: "bad model" })), "grok-4.20-0309-non-reasoning");
+    assert.equal(resolveModel(testEnv({ XAI_MODEL: "" })), "grok-4.20-0309-non-reasoning");
     const request = buildXaiRequest(testEnv({ XAI_MODEL: "grok-4" }), [{ role: "user", content: "Hi" }]);
     assert.equal(request.model, "grok-4");
     assert.equal(request.temperature, 0.2);

@@ -14,7 +14,7 @@
     "run_worker_first": ["/api/*"]
   },
   "vars": {
-    "XAI_MODEL": "grok-3-mini"
+    "XAI_MODEL": "grok-4.20-0309-non-reasoning"
   },
   "compatibility_flags": [
     "nodejs_compat"
