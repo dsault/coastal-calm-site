@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Events & Venues | D&D Coastal Calm Resort</title>
-    <meta name="description" content="Host your wedding, party, conference, or team building at D&D Coastal Calm Resort. Event tent for 200, function hall, pool deck, and flexible venues in Camotes Islands." />
+    <meta name="description" content="Host your wedding, party, conference, or team building at D&D Coastal Calm Resort. Event Tent for up to 200, Function Hall for 150 across the restaurant and lounge, ocean patios, pool deck, and bamboo structures in the Camotes Islands." />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -44,8 +44,13 @@
           </div>
           <div class="feature-item">
             <h3>Function Hall</h3>
-            <p><strong>Capacity: 50 – 100 guests</strong></p>
-            <p>Enclosed function space perfect for conferences, seminars, corporate events, and mid-sized parties.</p>
+            <p><strong>Capacity: 150 guests across the restaurant and lounge</strong></p>
+            <p>Restaurant and lounge together, for conferences, seminars, corporate events, and mid-sized parties.</p>
+          </div>
+          <div class="feature-item">
+            <h3>Ocean Patios</h3>
+            <p><strong>Flexible capacity</strong></p>
+            <p>Open-air patios by the sea for ceremonies, cocktails, and sunset gatherings.</p>
           </div>
           <div class="feature-item">
             <h3>Pool Deck with Tents</h3>
@@ -77,12 +82,12 @@
         <h2>Venue & Catering Options</h2>
         <p>We offer flexible packages so you can choose what works best for your event:</p>
         <ul style="line-height: 1.8; margin-top: 1rem;">
-          <li><strong>Venue only</strong> – Use our spaces and bring your own caterer / setup</li>
-          <li><strong>Venue + Catering</strong> – Full service from our restaurant kitchen (buffet or plated)</li>
-          <li><strong>Partial catering</strong> – We handle main courses; you arrange drinks or desserts</li>
-          <li><strong>Full event package</strong> – Venue, catering, basic setup, and coordination support</li>
+          <li><strong>Venue only</strong>: Use our spaces and bring your own caterer / setup</li>
+          <li><strong>Venue + Catering</strong>: Full service from our restaurant kitchen (buffet or plated)</li>
+          <li><strong>Partial catering</strong>: We handle main courses; you arrange drinks or desserts</li>
+          <li><strong>Full event package</strong>: Venue, catering, basic setup, and coordination support</li>
         </ul>
-        <p style="margin-top: 1.25rem;">Our restaurant can prepare Filipino favorites, international dishes, and special menus. Scenic dining is available throughout the resort.</p>
+        <p style="margin-top: 1.25rem;">Our restaurant can prepare Filipino favorites, international dishes, and special menus. Open daily 8:00 AM to 10:00 PM. Food can be served by the pool, under the gazebo, or by the sea. Will open at 7:00 AM on advance request by a room guest.</p>
         <div style="margin-top: 1.75rem; padding: 1.25rem; background: #f8f6f2; border-radius: 12px;">
           <h3 style="margin-top: 0;">Indicative Pricing</h3>
           <p style="margin-bottom: 0.5rem;">Pricing depends on date, guest count, menu, and setup requirements.</p>
@@ -118,16 +123,17 @@
           <select id="event-venue" name="venue">
             <option value="">No preference / Discuss</option>
             <option>Event Tent (up to 200)</option>
-            <option>Function Hall (50–100)</option>
-            <option>Pool Deck with Tents</option>
+            <option>Function Hall (150 across restaurant and lounge)</option>
+            <option>Ocean patios</option>
+            <option>Pool deck</option>
             <option>Bamboo structures</option>
             <option>Combination of venues</option>
           </select>
           <label for="event-notes">Additional details</label>
           <textarea id="event-notes" name="notes" rows="4" placeholder="Tell us more about your event, catering needs, or special requests..."></textarea>
           <p style="font-weight:600;margin:0.4rem 0 0.2rem;">Send this inquiry by</p>
-          <label style="font-weight:500;"><input type="radio" name="contact-method" value="whatsapp" checked /> WhatsApp — +63 956 172 9081</label>
-          <label style="font-weight:500;"><input type="radio" name="contact-method" value="email" /> Email — info@coastal-calm.com</label>
+          <label style="font-weight:500;"><input type="radio" name="contact-method" value="whatsapp" checked /> WhatsApp: +63 956 172 9081</label>
+          <label style="font-weight:500;"><input type="radio" name="contact-method" value="email" /> Email: info@coastal-calm.com</label>
           <button type="submit" class="btn">Send Inquiry</button>
         </form>
         <p class="form-note" style="margin-top: 1rem;">Choose WhatsApp or email. Submit opens that app with your details ready to send to +63 956 172 9081 or info@coastal-calm.com.</p>
@@ -171,7 +177,7 @@
         var methodEl = document.querySelector('input[name="contact-method"]:checked');
         var method = methodEl ? methodEl.value : "whatsapp";
         var lines = [
-          "Event inquiry — D&D Coastal Calm Resort",
+          "Event inquiry: D&D Coastal Calm Resort",
           "Name: " + val("event-name"),
           "Email: " + val("event-email"),
           "Phone: " + (val("event-phone") || "(not given)"),
@@ -184,7 +190,7 @@
         var text = lines.join("\n");
         if (method === "email") {
           window.location.href = "mailto:info@coastal-calm.com?subject=" +
-            encodeURIComponent("Event inquiry — " + val("event-name")) +
+            encodeURIComponent("Event inquiry: " + val("event-name")) +
             "&body=" + encodeURIComponent(text);
         } else {
           window.location.href = "https://api.whatsapp.com/send?phone=639561729081&text=" + encodeURIComponent(text);
