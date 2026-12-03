@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { finalizeGuestReply, followUpClass, guestLanguage } from "../src/handoff.ts";
 import { BOOKING_URL, buildSystemPrompt, EMAIL, PHONE, RESORT_KNOWLEDGE, SITE_URL } from "../src/knowledge.ts";
@@ -76,6 +77,12 @@ describe("human handoff", () => {
       "₱1,000 refundable",
       "₱5,000",
       "₱500 per person, each way",
+      "Overnight room guests: free.",
+      "Children age 5 and under: free.",
+      "Ages 6 to 17: ₱20.",
+      "Adults: ₱35.",
+      "Seniors: ₱30.",
+      "at least ₱250 per person at the resort or restaurant",
       "8:00 AM to 10:00 PM",
       "7:00 AM",
       "10:00 PM to 7:00 AM",
@@ -86,6 +93,16 @@ describe("human handoff", () => {
     for (const fact of facts) {
       assert.ok(RESORT_KNOWLEDGE.includes(fact), `missing fact: ${fact}`);
     }
+    const policies = readFileSync("policies.html", "utf8");
+    const dayUseStart = policies.indexOf("<h2>Day use entrance</h2>");
+    const dayUseEnd = policies.indexOf("<h2>Find us</h2>", dayUseStart);
+    const dayUse = policies.slice(dayUseStart, dayUseEnd);
+    assert.ok(dayUseStart > 0);
+    for (const line of ["Overnight room guests:", "Children age 5 and under:", "Ages 6 to 17:", "₱20", "Adults:", "₱35", "Seniors:", "₱30", "at least ₱250 per person"]) {
+      assert.ok(dayUse.includes(line), `policies page missing: ${line}`);
+    }
+    assert.equal(dayUse.includes("\u2014"), false);
+    assert.equal(dayUse.includes("\u2013"), false);
     const prompt = buildSystemPrompt();
     assert.ok(prompt.includes(RESORT_KNOWLEDGE));
     assert.match(prompt, /English or Cebuano/);

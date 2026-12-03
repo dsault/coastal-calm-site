@@ -125,6 +125,15 @@ Policies
 - Quiet hours 10:00 PM to 7:00 AM.
 - Smoking, including vapes, is not allowed in rooms and not allowed in public areas indoors or outdoors. Smoking is allowed only in outdoor designated areas. If smoke is found in a room there is a ₱5,000 deep-cleaning fee and the stay may end.
 
+Day use entrance (confirmed 3 December 2026)
+These posted prices are for visitors who are not staying overnight. Quote them as written. Do not invent another senior price and do not take 20 percent off ₱35.
+- Overnight room guests: free.
+- Children age 5 and under: free.
+- Ages 6 to 17: ₱20.
+- Adults: ₱35.
+- Seniors: ₱30.
+- The entrance fee is waived if the visitor spends at least ₱250 per person at the resort or restaurant.
+
 Unconfirmed details
 Do not guess any of these. Say that you do not have a confirmed answer and that front desk staff will follow up. Include ${PHONE} and ${EMAIL}.
 - Ferry schedules.
