@@ -14,3 +14,14 @@ node_modules
 
 # Internal ordering test page; do not publish.
 order-test.html
+
+# Worker source, tests, and setup notes are not public site files.
+src
+src/**
+test
+test/**
+CHATBOT_SETUP.md
+package.json
+package-lock.json
+tsconfig.json
+.dev.vars.example

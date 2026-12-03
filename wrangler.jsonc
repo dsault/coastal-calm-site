@@ -1,13 +1,20 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "coastal-calm-site",
+  "main": "src/index.ts",
   "compatibility_date": "2026-07-16",
   "observability": {
     "enabled": true
   },
   "assets": {
     "directory": ".",
-    "html_handling": "auto-trailing-slash"
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    // API routes run in the Worker. Every other path is still served as a static asset.
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "XAI_MODEL": "grok-3-mini"
   },
   "compatibility_flags": [
     "nodejs_compat"

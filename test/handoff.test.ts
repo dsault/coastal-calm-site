@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { finalizeGuestReply, followUpClass, guestLanguage } from "../src/handoff.ts";
+import { BOOKING_URL, buildSystemPrompt, EMAIL, PHONE, RESORT_KNOWLEDGE } from "../src/knowledge.ts";
+
+describe("human handoff", () => {
+  it("classifies staff requests, complaints, event quotes, and unconfirmed details", () => {
+    assert.equal(followUpClass("Can I talk to a human?"), "human");
+    assert.equal(followUpClass("Gusto ko makigstorya sa staff"), "human");
+    assert.equal(followUpClass("I want a refund"), "complaint");
+    assert.equal(followUpClass("What is your cancellation policy?"), null);
+    assert.equal(followUpClass("How much is a wedding for 80 guests?"), "event");
+    assert.equal(followUpClass("What is the January special for a Standard room?"), null);
+    assert.equal(followUpClass("What time is the ferry from Danao?"), "ferry");
+    assert.equal(followUpClass("What if the ferry is cancelled?"), null);
+    assert.equal(followUpClass("What time does the pool open?"), "pool");
+    assert.equal(followUpClass("Do you have a pool?"), null);
+    assert.equal(followUpClass("Do you accept GCash?"), "payment");
+    assert.equal(followUpClass("How much is karaoke?"), "activity-fee");
+    assert.equal(followUpClass("Is there a late check-out fee?"), "early-late");
+    assert.equal(guestLanguage("Unsa ang oras sa pool?"), "ceb");
+    assert.equal(guestLanguage("What is the January special?"), "en");
+  });
+
+  it("tells the guest that front desk staff will follow up", () => {
+    const english = finalizeGuestReply("Please let me speak with the front desk", "A manager will call you sometime.");
+    assert.equal(english.handoff, true);
+    assert.match(english.reply, /Front desk staff will follow up/);
+    assert.ok(english.reply.includes(PHONE));
+    assert.ok(english.reply.includes(EMAIL));
+
+    const cebuano = finalizeGuestReply("Unsa ang oras sa jacuzzi?", "Abi nako 6:00 AM.");
+    assert.equal(cebuano.handoff, true);
+    assert.equal(cebuano.reply.includes("6:00"), false);
+    assert.match(cebuano.reply, /front desk staff maoy mo follow up/i);
+    assert.ok(cebuano.reply.includes(PHONE));
+
+    const event = finalizeGuestReply("Can I get a quote for the function hall?", "It is ₱50,000.");
+    assert.equal(event.handoff, true);
+    assert.equal(event.reply.includes("50,000"), false);
+    assert.match(event.reply, /200/);
+    assert.ok(event.reply.includes(BOOKING_URL));
+
+    const rates = finalizeGuestReply("What is the January special?", "Standard is ₱2,000 Plan Ahead.");
+    assert.equal(rates.handoff, false);
+    assert.match(rates.reply, /₱2,000/);
+    assert.ok(rates.reply.includes(BOOKING_URL));
+  });
+
+  it("keeps the authoritative rates and contacts in the shared knowledge base", () => {
+    const facts = [
+      "21 rooms",
+      "4 rooms",
+      "5 rooms",
+      "Sitio Mahaba, Barangay Mercedes, Poro, Cebu 6049",
+      PHONE,
+      EMAIL,
+      BOOKING_URL,
+      "₱1,500 / ₱1,650",
+      "₱1,600 / ₱1,800",
+      "₱2,150 / ₱2,400",
+      "₱2,300 / ₱2,550",
+      "₱2,450 / ₱2,700",
+      "₱2,000 / ₱2,200",
+      "31 March 2027",
+      "₱2,900 / ₱3,200",
+      "₱3,100 / ₱3,450",
+      "₱3,250 / ₱3,600",
+      "₱2,520 / ₱2,800",
+      "₱2,700 / ₱3,000",
+      "₱3,600 / ₱4,000",
+      "₱3,870 / ₱4,300",
+      "₱4,050 / ₱4,500",
+      "₱500 per night",
+      "₱300 per night",
+      "₱250 per person per night",
+      "₱1,000 refundable",
+      "₱5,000",
+      "₱500 per person, each way",
+      "8:00 AM to 10:00 PM",
+      "7:00 AM",
+      "10:00 PM to 7:00 AM",
+      "3:00 PM, 3 days before check-in",
+      "up to 200",
+      "150",
+    ];
+    for (const fact of facts) {
+      assert.ok(RESORT_KNOWLEDGE.includes(fact), `missing fact: ${fact}`);
+    }
+    const prompt = buildSystemPrompt();
+    assert.ok(prompt.includes(RESORT_KNOWLEDGE));
+    assert.match(prompt, /English or Cebuano/);
+    assert.match(prompt, /Do not use an em dash or an en dash/);
+  });
+});

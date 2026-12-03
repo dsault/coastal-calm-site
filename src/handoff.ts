@@ -1,0 +1,173 @@
+import { bookingLine, EMAIL, handoffSentence, PHONE, BOOKING_URL } from "./knowledge.ts";
+
+export type FollowUpClass =
+  | "human"
+  | "complaint"
+  | "event"
+  | "ferry"
+  | "pool"
+  | "payment"
+  | "activity-fee"
+  | "early-late";
+
+export function guestLanguage(text: string): "en" | "ceb" {
+  if (
+    /\b(unsa|asa|pila|tagpila|pwede|palihog|palihug|salamat|maayong|maayo|kanus-a|unsaon|kumusta|ambot|reserba|kaayo|buntag|ngano|nganong|wala|naa|kuwarto|kwarto|gabii|reklamo|kasal|iskedyul|oras|bayad|presyo|tawag|motawag|gusto|makigstorya|dili|naay|pasayloa|kumpirmado)\b/i.test(
+      text,
+    )
+  ) {
+    return "ceb";
+  }
+  return "en";
+}
+
+export function followUpClass(userText: string): FollowUpClass | null {
+  const text = userText.trim();
+  if (!text) return null;
+  if (asksForHuman(text)) return "human";
+  if (isComplaintOrRefund(text)) return "complaint";
+  if (isFerryQuestion(text)) return "ferry";
+  if (isPoolHoursQuestion(text)) return "pool";
+  if (isPaymentQuestion(text)) return "payment";
+  if (isActivityFeeQuestion(text)) return "activity-fee";
+  if (isEarlyLateQuestion(text)) return "early-late";
+  if (isEventQuote(text)) return "event";
+  return null;
+}
+
+export function wantsBookingLink(userText: string): boolean {
+  return /\b(book|booking|reserve|reservation|availability|rates?|special|price|prices|how much|pila|tagpila|reserba)\b/i.test(
+    userText,
+  );
+}
+
+export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
+  const close = handoffSentence(lang);
+  if (lang === "ceb") {
+    switch (kind) {
+      case "human":
+        return close;
+      case "complaint":
+        return `Pasayloa mi. ${close}`;
+      case "ferry":
+        return `Wala koy kumpirmado nga iskedyul sa ferry, busa dili ko magtag-an. ${close}`;
+      case "pool":
+        return `Wala koy kumpirmado nga oras sa pool ug jacuzzi, busa dili ko magtag-an. ${close}`;
+      case "payment":
+        return `Wala koy kumpirmado nga listahan sa paagi sa pagbayad, busa dili ko magtag-an. ${close}`;
+      case "activity-fee":
+        return `Naa mi karaoke ug billiards. Wala koy kumpirmado nga bayad, busa dili ko magtag-an. ${close}`;
+      case "early-late":
+        return `Ang check-in kay 3:00 PM ug ang check-out kay 11:00 AM. Wala koy kumpirmado nga bayad sa sayo nga check-in o sa late check-out, busa dili ko magtag-an. ${close}`;
+      case "event":
+        return `Naay Event Tent (hangtod 200 ka bisita), Function Hall (150 sa restaurant ug lounge), mga ocean patio, pool deck, ug bamboo structures. Wala koy presyo sa event o group package, busa dili ko magtag-an. ${close} ${bookingLine(lang)}`;
+      default:
+        return close;
+    }
+  }
+  switch (kind) {
+    case "human":
+      return close;
+    case "complaint":
+      return `I am sorry this has been frustrating. ${close}`;
+    case "ferry":
+      return `I do not have a confirmed ferry schedule, so I will not guess one. ${close}`;
+    case "pool":
+      return `I do not have confirmed pool or jacuzzi hours, so I will not guess them. ${close}`;
+    case "payment":
+      return `I do not have a confirmed list of payment methods, so I will not guess. ${close}`;
+    case "activity-fee":
+      return `Karaoke and billiards are available. I do not have a confirmed fee, so I will not guess one. ${close}`;
+    case "early-late":
+      return `Check-in is 3:00 PM and check-out is 11:00 AM. I do not have a confirmed early check-in or late check-out fee, so I will not guess one. ${close}`;
+    case "event":
+      return `We can host groups at the Event Tent (up to 200 guests), the Function Hall (150 across the restaurant and lounge), the ocean patios, the pool deck, and the bamboo structures. I do not have package prices. ${close} ${bookingLine(lang)}`;
+    default:
+      return close;
+  }
+}
+
+export function finalizeGuestReply(userText: string, modelReply: string): { reply: string; handoff: boolean } {
+  const lang = guestLanguage(userText);
+  const kind = followUpClass(userText);
+  let reply = (modelReply || "").replaceAll("[[HANDOFF]]", "").trim();
+
+  if (kind) {
+    reply = fixedFollowUp(kind, lang);
+  }
+
+  if (kind && (!reply.includes(PHONE) || !reply.includes(EMAIL))) {
+    reply = `${reply}\n\n${handoffSentence(lang)}`.trim();
+  }
+
+  const shouldLink = kind === "event" || (!kind && wantsBookingLink(userText));
+  if (shouldLink && !reply.includes(BOOKING_URL)) {
+    reply = `${reply}\n\n${bookingLine(lang)}`.trim();
+  }
+
+  if (!reply) {
+    reply = `${handoffSentence(lang)}\n\n${bookingLine(lang)}`;
+  }
+
+  return { reply, handoff: kind !== null };
+}
+
+function asksForHuman(text: string): boolean {
+  return (
+    /\b(talk|speak|chat|connect)\s+(to|with)\s+(a\s+)?(human|person|staff|manager|agent|someone)\b/i.test(text) ||
+    /\b(real person|front desk|human agent|customer service|general manager)\b/i.test(text) ||
+    /\b(makigstorya|istoryahan)\b/i.test(text) ||
+    /\b(tawag|tawga|motawag).{0,24}\b(staff|tao|tawo|manager)\b/i.test(text) ||
+    /\bstaff please\b/i.test(text)
+  );
+}
+
+function isComplaintOrRefund(text: string): boolean {
+  if (!/\b(refund|reimburse|money back|compensation|compensate|complaint|complain|reklamo)\b/i.test(text)) {
+    return false;
+  }
+  const asksPolicy = /\b(policy|policies|rule|rules|cancellation|cancel)\b/i.test(text);
+  const demands = /\b(i want|i need|please refund|my money|demand|complaint|complain|reklamo|unhappy|terrible|worst)\b/i.test(
+    text,
+  );
+  if (asksPolicy && !demands) return false;
+  return true;
+}
+
+function isFerryQuestion(text: string): boolean {
+  if (!/\b(ferry|ferries|sailing|boat schedule)\b/i.test(text)) return false;
+  if (/\b(cancel|cancelled|canceled|credit|refund|policy|hardship)\b/i.test(text)) return false;
+  return true;
+}
+
+function isPoolHoursQuestion(text: string): boolean {
+  if (!/\b(pool|jacuzzi)\b/i.test(text)) return false;
+  return /\b(hour|hours|open|opens|close|closes|closing|until|schedule|what time|kanus-a|oras)\b/i.test(text);
+}
+
+function isPaymentQuestion(text: string): boolean {
+  return /\b(payment method|payment methods|mode of payment|how (can|do) (i|we) pay|do you accept|gcash|maya|paypal|credit card|debit card|visa|mastercard)\b/i.test(
+    text,
+  );
+}
+
+function isActivityFeeQuestion(text: string): boolean {
+  return /\b(karaoke|billiards|billiard|pool table)\b/i.test(text);
+}
+
+function isEarlyLateQuestion(text: string): boolean {
+  return /\b(early check-?in|late check-?out|sayo nga check-?in)\b/i.test(text);
+}
+
+function isEventQuote(text: string): boolean {
+  const event = /\b(wedding|kasal|reunion|seminar|conference|function hall|event tent|private event|corporate event|team building|event package|group package|group quote|event quote)\b/i.test(
+    text,
+  );
+  const money = /\b(price|prices|cost|rate|rates|package|quote|quotation|how much|pila|tagpila|presyo|bayad)\b/i.test(text);
+  if (event && money) return true;
+  if (/\b(quote|quotation)\b/i.test(text) && /\b(event|wedding|group|function|tent|reunion|kasal)\b/i.test(text)) {
+    return true;
+  }
+  const headcount = /\b(group|groups|people|guests|pax)\b/i.test(text) && /\b\d{2,}\b/.test(text);
+  return headcount && money;
+}

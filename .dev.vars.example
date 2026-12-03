@@ -1,0 +1,8 @@
+# Copy this file to .dev.vars for `wrangler dev`. .dev.vars is gitignored.
+# Put real secrets only in .dev.vars or in Cloudflare secrets. Never commit them.
+
+XAI_API_KEY=
+XAI_MODEL=grok-3-mini
+META_VERIFY_TOKEN=
+META_PAGE_ACCESS_TOKEN=
+META_APP_SECRET=
