@@ -20,4 +20,4 @@ Drop new photos for the website gallery into this folder.
 **Tips**
 - Use `.jpg`, `.jpeg`, or `.png`
 - Keep file names simple (no spaces if possible, or use hyphens)
-- Recommended size: under 1–2 MB for fast loading
+- Recommended size: under 1-2 MB for fast loading
