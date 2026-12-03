@@ -1,4 +1,4 @@
-import { bookingLine, EMAIL, handoffSentence, PHONE, BOOKING_URL } from "./knowledge.ts";
+import { bookingLine, EMAIL, handoffSentence, PHONE, BOOKING_URL, SITE_URL } from "./knowledge.ts";
 
 export type FollowUpClass =
   | "human"
@@ -36,9 +36,34 @@ export function followUpClass(userText: string): FollowUpClass | null {
 }
 
 export function wantsBookingLink(userText: string): boolean {
-  return /\b(book|booking|reserve|reservation|availability|rates?|special|price|prices|how much|pila|tagpila|reserba)\b/i.test(
+  return /\b(book|booking|reserve|reservation|availability|rates?|special|price|prices|how much|pila|tagpila|reserba|rooms?|kuwarto|kwarto|photo|photos|picture|pictures|litrato|amenit(?:y|ies)|amenidad)\b/i.test(
     userText,
   );
+}
+
+export function asksForGuideLinks(userText: string): boolean {
+  return /\b(link|website|site|photo|photos|picture|pictures|litrato|amenit(?:y|ies)|amenidad|availab|book|booking|reserve|reservation|reserba)\b/i.test(
+    userText,
+  );
+}
+
+export function guideLine(lang: "en" | "ceb"): string {
+  if (lang === "ceb") {
+    return `Tan-awa ang mga kuwarto, litrato, amenidad, direksyon, ug polisiya sa ${SITE_URL} I-check ang availability ug pag-book dinhi: ${BOOKING_URL}`;
+  }
+  return `See room details, photos, amenities, directions, and policies at ${SITE_URL} Check live availability and book directly at ${BOOKING_URL}`;
+}
+
+export function missingGuideLinks(reply: string, lang: "en" | "ceb"): string {
+  const hasBooking = reply.includes(BOOKING_URL);
+  const hasSite = reply.includes("https://coastal-calm.com");
+  if (hasBooking && hasSite) return "";
+  if (!hasBooking && !hasSite) return guideLine(lang);
+  if (!hasSite) {
+    if (lang === "ceb") return `Tan-awa ang mga kuwarto, litrato, amenidad, direksyon, ug polisiya sa ${SITE_URL}`;
+    return `See room details, photos, amenities, directions, and policies at ${SITE_URL}`;
+  }
+  return bookingLine(lang);
 }
 
 export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
@@ -87,7 +112,11 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
   }
 }
 
-export function finalizeGuestReply(userText: string, modelReply: string): { reply: string; handoff: boolean } {
+export function finalizeGuestReply(
+  userText: string,
+  modelReply: string,
+  priorAssistant = "",
+): { reply: string; handoff: boolean } {
   const lang = guestLanguage(userText);
   const kind = followUpClass(userText);
   let reply = (modelReply || "").replaceAll("[[HANDOFF]]", "").trim();
@@ -100,9 +129,15 @@ export function finalizeGuestReply(userText: string, modelReply: string): { repl
     reply = `${reply}\n\n${handoffSentence(lang)}`.trim();
   }
 
+  const alreadyShared =
+    priorAssistant.includes(BOOKING_URL) && priorAssistant.includes("https://coastal-calm.com");
   const shouldLink = kind === "event" || (!kind && wantsBookingLink(userText));
-  if (shouldLink && !reply.includes(BOOKING_URL)) {
+  const repeatLinks = asksForGuideLinks(userText);
+  if (kind === "event" && !reply.includes(BOOKING_URL)) {
     reply = `${reply}\n\n${bookingLine(lang)}`.trim();
+  } else if (!kind && shouldLink && (repeatLinks || !alreadyShared)) {
+    const extra = missingGuideLinks(reply, lang);
+    if (extra) reply = `${reply}\n\n${extra}`.trim();
   }
 
   if (!reply) {

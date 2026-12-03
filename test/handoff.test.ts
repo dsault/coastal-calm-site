@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { finalizeGuestReply, followUpClass, guestLanguage } from "../src/handoff.ts";
-import { BOOKING_URL, buildSystemPrompt, EMAIL, PHONE, RESORT_KNOWLEDGE } from "../src/knowledge.ts";
+import { BOOKING_URL, buildSystemPrompt, EMAIL, PHONE, RESORT_KNOWLEDGE, SITE_URL } from "../src/knowledge.ts";
 
 describe("human handoff", () => {
   it("classifies staff requests, complaints, event quotes, and unconfirmed details", () => {
@@ -93,6 +93,30 @@ describe("human handoff", () => {
     assert.match(prompt, /Never confuse Standard with Balcony with Deluxe with Balcony/);
     assert.match(prompt, /no single room holds 6 adults/);
     assert.match(prompt, /December 2026 Opening Special, January 2027 Grand Opening Special, or Regular rate/);
+    assert.ok(prompt.includes(SITE_URL));
+    assert.ok(prompt.includes(BOOKING_URL));
+    assert.match(prompt, /Facebook Messenger, Instagram direct messages, and the website chat/);
+    assert.match(prompt, /rooms, rates, photos, amenities, availability, or how to book/);
+    assert.match(prompt, /Do not repeat both links on a short follow-up/);
+  });
+
+  it("adds the website and booking links once, then skips them on a short follow-up", () => {
+    const first = finalizeGuestReply("What rooms and rates do you have?", "We have 21 rooms.");
+    assert.ok(first.reply.includes(SITE_URL));
+    assert.ok(first.reply.includes(BOOKING_URL));
+
+    const photos = finalizeGuestReply("Can I see photos of the rooms?", "Yes, the rooms are oceanfront.");
+    assert.ok(photos.reply.includes("https://coastal-calm.com"));
+    assert.ok(photos.reply.includes(BOOKING_URL));
+
+    const prior = `See room details at ${SITE_URL} Book at ${BOOKING_URL}`;
+    const followUp = finalizeGuestReply("And the flexible price?", "Flexible is ₱2,200.", prior);
+    assert.equal(followUp.reply.includes(SITE_URL), false);
+    assert.equal(followUp.reply.includes(BOOKING_URL), false);
+
+    const bookAgain = finalizeGuestReply("How do I book?", "I can help with that.", prior);
+    assert.ok(bookAgain.reply.includes(SITE_URL));
+    assert.ok(bookAgain.reply.includes(BOOKING_URL));
   });
 
   it("lists each room type on its own rate row", () => {
