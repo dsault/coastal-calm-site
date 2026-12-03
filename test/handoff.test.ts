@@ -61,8 +61,7 @@ describe("human handoff", () => {
       "₱2,150 / ₱2,400",
       "₱2,300 / ₱2,550",
       "₱2,450 / ₱2,700",
-      "₱2,000 / ₱2,200",
-      "31 March 2027",
+      "₱2,000 / ₱2,200 (through 31 Mar 2027, excl. peak)",
       "₱2,900 / ₱3,200",
       "₱3,100 / ₱3,450",
       "₱3,250 / ₱3,600",
@@ -91,5 +90,37 @@ describe("human handoff", () => {
     assert.ok(prompt.includes(RESORT_KNOWLEDGE));
     assert.match(prompt, /English or Cebuano/);
     assert.match(prompt, /Do not use an em dash or an en dash/);
+    assert.match(prompt, /Never confuse Standard with Balcony with Deluxe with Balcony/);
+    assert.match(prompt, /no single room holds 6 adults/);
+    assert.match(prompt, /December 2026 Opening Special, January 2027 Grand Opening Special, or Regular rate/);
+  });
+
+  it("lists each room type on its own rate row", () => {
+    const rows = RESORT_KNOWLEDGE.split("\n").filter((line) => line.startsWith("| Standard") || line.startsWith("| Deluxe"));
+    assert.deepEqual(
+      rows.map((line) => line.split("|")[1].trim()),
+      [
+        "Standard (4 rooms)",
+        "Standard with Balcony (5 rooms)",
+        "Deluxe with Sunset Ocean View (1 room)",
+        "Deluxe with Balcony (5 rooms)",
+        "Deluxe with Spa Tub (2 rooms)",
+        "Deluxe with Spa Tub and Balcony (3 rooms)",
+        "Deluxe with Sunset Ocean View, Balcony and Spa (Presidential tier, 1 room)",
+      ],
+    );
+
+    const standardBalcony = rows[1].split("|").map((cell) => cell.trim());
+    const deluxeBalcony = rows[3].split("|").map((cell) => cell.trim());
+    assert.equal(standardBalcony[3], "₱1,600 / ₱1,800");
+    assert.equal(deluxeBalcony[3], "₱2,150 / ₱2,400");
+    assert.equal(deluxeBalcony[4], "₱2,900 / ₱3,200");
+    assert.equal(deluxeBalcony[2], "Up to 4 guests + 1 child (most include a sofa bed)");
+    assert.equal(deluxeBalcony[3].includes("₱1,600"), false);
+    assert.equal(standardBalcony[3].includes("₱2,150"), false);
+
+    assert.equal(RESORT_KNOWLEDGE.includes("Deluxe with Sunset Ocean View, Deluxe with Balcony"), false);
+    assert.equal(RESORT_KNOWLEDGE.includes("Deluxe (Sunset Ocean View"), false);
+    assert.equal(RESORT_KNOWLEDGE.includes("Deluxe (Ocean View"), false);
   });
 });
