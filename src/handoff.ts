@@ -135,10 +135,11 @@ export function finalizeGuestReply(
     reply = `${reply}\n\n${handoffSentence(lang)}`.trim();
   }
   if (kind === "visitor-hours" && asksAboutExtendedHours(userText) && !reply.includes(PHONE)) {
+    const example = extendedSpendExample(userText);
     const extra =
       lang === "ceb"
-        ? `${LOUNGE_KARAOKE_HOURS} Ang kantidad sa minimum spend wala pa masulti, busa dili ko magtag-an. I-arrange ang extended stay ug kumpirmaha ang required spend sa resort sa ${PHONE}.`
-        : `${LOUNGE_KARAOKE_HOURS} The amount is not set yet, so I will not guess it. Please arrange the extended stay and confirm the required spend with the resort at ${PHONE}.`;
+        ? `${LOUNGE_KARAOKE_HOURS}${example ? ` ${example}` : ""} I-arrange kini sa resort sa ${PHONE}.`
+        : `${LOUNGE_KARAOKE_HOURS}${example ? ` ${example}` : ""} Please arrange it with the resort at ${PHONE}.`;
     reply = `${reply} ${extra}`;
   }
 
@@ -210,6 +211,21 @@ function isVisitorHoursQuestion(text: string): boolean {
 
 function asksAboutExtendedHours(text: string): boolean {
   return /\b(late|karaoke|lounge|extended)\b/i.test(text);
+}
+
+export function extendedSpendExample(text: string): string {
+  const hoursMatch = text.match(/\b(\d+)\s*hours?\b/i);
+  const peopleMatch = text.match(/\b(\d+)\s*(?:people|persons|person|guests|pax)\b/i);
+  if (!hoursMatch || !peopleMatch) return "";
+  const hours = Number(hoursMatch[1]);
+  const people = Number(peopleMatch[1]);
+  if (!Number.isFinite(hours) || !Number.isFinite(people) || hours < 1 || people < 1) return "";
+  if (people < 2) return "The minimum is 2 people.";
+  const total = 100 * hours * people;
+  const hourWord = hours === 1 ? "hour" : "hours";
+  const personWord = people === 1 ? "person" : "people";
+  const amount = "₱" + total.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `For example, ${people} ${personWord} for ${hours} ${hourWord} is ${amount}.`;
 }
 
 function isActivityFeeQuestion(text: string): boolean {

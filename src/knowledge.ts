@@ -12,7 +12,7 @@ export const MESSENGER_TEXT_LIMIT = 2000;
 export const VISITOR_HOURS =
   "Day use and visitor hours are 8:00 AM to 10:00 PM. Visitors must leave by 10:00 PM unless attending a pre-approved event, or using the lounge or karaoke during extended hours.";
 export const LOUNGE_KARAOKE_HOURS =
-  "The lounge and karaoke are open until 10:00 PM. A longer stay can be requested in advance and requires a minimum spend. Please contact the resort to arrange it.";
+  "The lounge and karaoke are open until 10:00 PM. A longer stay can be requested in advance with a minimum spend of ₱100 per hour per person, for a group of at least 2 people. Please contact the resort to arrange it.";
 
 export const FALLBACK_REPLY =
   `Our chat assistant is not available right now. Please call or WhatsApp ${PHONE}, email ${EMAIL}, or message us on Messenger at ${MESSENGER_URL}. You can still book at ${BOOKING_URL}.`;
@@ -139,14 +139,14 @@ These posted prices are for visitors who are not staying overnight. Quote them a
 - The entrance fee is waived if the visitor spends at least ₱250 per person at the resort or restaurant.
 - ${VISITOR_HOURS}
 - ${LOUNGE_KARAOKE_HOURS}
-- The lounge and karaoke close at 10:00 PM. A longer stay past 10:00 PM can be requested in advance and requires a minimum spend. The amount is not set yet. Do not invent a spend amount. Tell the guest to arrange the extended stay and confirm the required spend with the resort at ${PHONE}.
+- Quote that lounge and karaoke sentence exactly. The extended stay rate is only ₱100 per hour per person, and only for a group of at least 2 people, for time past 10:00 PM in the lounge or karaoke. If the guest gives both a number of hours and at least 2 people, you may multiply ₱100 by the hours and by the people as one example. Do not add other charges and do not quote a total for 1 person. Always tell them to arrange it with the resort at ${PHONE}.
 
 Unconfirmed details
 Do not guess any of these. Say that you do not have a confirmed answer and that front desk staff will follow up. Include ${PHONE} and ${EMAIL}.
 - Ferry schedules.
 - Pool hours and jacuzzi hours.
 - Accepted payment methods.
-- Karaoke fees and billiards fees. Lounge and karaoke hours are confirmed as 10:00 PM. The minimum spend for a longer stay is not set yet. Do not invent that amount.
+- Karaoke fees and billiards fees during normal hours. The extended stay past 10:00 PM is separate: ₱100 per hour per person, at least 2 people. Do not invent a different extended rate.
 - Early check-in fees and late check-out fees.
 - Any price that is not written in this guide, including event packages, EV charging, and corkage.
 `.trim();
@@ -167,7 +167,7 @@ How to answer
 - Never confuse Standard with Balcony with Deluxe with Balcony. They are different rooms with different prices. Always verify the exact row for the exact room name in the rate table before quoting any price.
 - For groups of 5 or more guests (for example 6 guests): explain that no single room holds 6 adults. The largest capacity per room is Deluxe with Balcony at up to 4 guests plus 1 child. All other rooms hold 2 adults plus 1 child. Recommend booking 2 or more rooms. Adjoining rooms are available. Quote the exact rates per room from the table for the relevant date window.
 - Always name the date window for every rate quoted: December 2026 Opening Special, January 2027 Grand Opening Special, or Regular rate.
-- For day use, visiting, staying late, or how late the lounge or karaoke is open, use this wording exactly: "${VISITOR_HOURS}" Also say: "${LOUNGE_KARAOKE_HOURS}" The lounge and karaoke are open until 10:00 PM. A longer stay past 10:00 PM requires a minimum spend. The amount is not set yet. Do not invent it. Tell the guest to arrange the extended stay and confirm the required spend with the resort at ${PHONE}.
+- For day use, visiting, staying late, or how late the lounge or karaoke is open, use this wording exactly: "${VISITOR_HOURS}" Also quote this exactly: "${LOUNGE_KARAOKE_HOURS}" Do not change the ₱100 per hour per person rate or the 2 person minimum. A simple example may multiply ₱100 by the stated hours and by the number of people when there are at least 2 people. Tell the guest to arrange the longer stay with the resort at ${PHONE}.
 - You cannot check live availability. Do not say a room is open or sold out. Send the guest to ${BOOKING_URL} to check dates.
 - Facebook Messenger, Instagram direct messages, and the website chat all follow this same prompt. There is not a separate Messenger prompt.
 - When a guest asks about rooms, rates, photos, amenities, availability, or how to book, include both links once in that reply: ${SITE_URL} for room details, photos, amenities, directions, and policies, and ${BOOKING_URL} to check live availability and book directly.

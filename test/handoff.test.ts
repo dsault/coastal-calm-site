@@ -111,7 +111,8 @@ describe("human handoff", () => {
     assert.ok(RESORT_KNOWLEDGE.includes(VISITOR_HOURS));
     assert.ok(RESORT_KNOWLEDGE.includes(LOUNGE_KARAOKE_HOURS));
     assert.ok(buildSystemPrompt().includes(VISITOR_HOURS));
-    assert.match(buildSystemPrompt(), /amount is not set yet/i);
+    assert.match(buildSystemPrompt(), /₱100 per hour per person/);
+    assert.equal(buildSystemPrompt().includes("amount is not set yet"), false);
 
     const visit = finalizeGuestReply("what time can we visit", "Karaoke is open until midnight.");
     assert.equal(visit.reply, VISITOR_HOURS);
@@ -122,15 +123,23 @@ describe("human handoff", () => {
     assert.ok(late.reply.includes(PHONE));
     assert.equal(late.reply.includes("1:00"), false);
     assert.ok(late.reply.includes(LOUNGE_KARAOKE_HOURS));
-    assert.match(late.reply, /amount is not set yet/i);
-    assert.equal(late.reply.includes("₱"), false);
+    assert.ok(late.reply.includes(PHONE));
+    assert.match(late.reply, /₱100 per hour per person/);
 
     const karaoke = finalizeGuestReply("how late is the karaoke", "Karaoke closes at 11:00 PM.");
     assert.ok(karaoke.reply.startsWith(VISITOR_HOURS));
     assert.ok(karaoke.reply.includes(PHONE));
     assert.equal(karaoke.reply.includes("11:00"), false);
     assert.ok(karaoke.reply.includes("open until 10:00 PM"));
-    assert.match(karaoke.reply, /required spend/i);
+    assert.match(karaoke.reply, /₱100 per hour per person/);
+    const example = finalizeGuestReply("can we stay late, 3 people for 2 hours", "That would be ₱9,000.");
+    assert.ok(example.reply.includes(LOUNGE_KARAOKE_HOURS));
+    assert.ok(example.reply.includes("For example, 3 people for 2 hours is ₱600."));
+    assert.equal(example.reply.includes("₱9,000"), false);
+    assert.ok(example.reply.includes(PHONE));
+    const onePerson = finalizeGuestReply("can 1 person stay late for 2 hours", "Yes, ₱200.");
+    assert.ok(onePerson.reply.includes("The minimum is 2 people."));
+    assert.equal(onePerson.reply.includes("₱200"), false);
     const prompt = buildSystemPrompt();
     assert.ok(prompt.includes(RESORT_KNOWLEDGE));
     assert.match(prompt, /English or Cebuano/);
