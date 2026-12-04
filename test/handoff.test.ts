@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { finalizeGuestReply, followUpClass, guestLanguage } from "../src/handoff.ts";
-import { BOOKING_URL, buildSystemPrompt, EMAIL, PHONE, RESORT_KNOWLEDGE, SITE_URL } from "../src/knowledge.ts";
+import { BOOKING_URL, buildSystemPrompt, EMAIL, PHONE, RESORT_KNOWLEDGE, SITE_URL, VISITOR_HOURS } from "../src/knowledge.ts";
 
 describe("human handoff", () => {
   it("classifies staff requests, complaints, event quotes, and unconfirmed details", () => {
@@ -18,6 +18,9 @@ describe("human handoff", () => {
     assert.equal(followUpClass("Do you have a pool?"), null);
     assert.equal(followUpClass("Do you accept GCash?"), "payment");
     assert.equal(followUpClass("How much is karaoke?"), "activity-fee");
+    assert.equal(followUpClass("what time can we visit"), "visitor-hours");
+    assert.equal(followUpClass("can we stay late"), "visitor-hours");
+    assert.equal(followUpClass("how late is the karaoke"), "visitor-hours");
     assert.equal(followUpClass("Is there a late check-out fee?"), "early-late");
     assert.equal(guestLanguage("Unsa ang oras sa pool?"), "ceb");
     assert.equal(guestLanguage("What is the January special?"), "en");
@@ -103,6 +106,24 @@ describe("human handoff", () => {
     }
     assert.equal(dayUse.includes("\u2014"), false);
     assert.equal(dayUse.includes("\u2013"), false);
+    assert.ok(dayUse.includes(VISITOR_HOURS));
+    assert.ok(RESORT_KNOWLEDGE.includes(VISITOR_HOURS));
+    assert.ok(buildSystemPrompt().includes(VISITOR_HOURS));
+
+    const visit = finalizeGuestReply("what time can we visit", "Karaoke is open until midnight.");
+    assert.equal(visit.reply, VISITOR_HOURS);
+    assert.equal(visit.reply.includes("midnight"), false);
+
+    const late = finalizeGuestReply("can we stay late", "You can stay until 1:00 AM.");
+    assert.ok(late.reply.startsWith(VISITOR_HOURS));
+    assert.ok(late.reply.includes(PHONE));
+    assert.equal(late.reply.includes("1:00"), false);
+    assert.match(late.reply, /do not have a confirmed closing time/i);
+
+    const karaoke = finalizeGuestReply("how late is the karaoke", "Karaoke closes at 11:00 PM.");
+    assert.ok(karaoke.reply.startsWith(VISITOR_HOURS));
+    assert.ok(karaoke.reply.includes(PHONE));
+    assert.equal(karaoke.reply.includes("11:00"), false);
     const prompt = buildSystemPrompt();
     assert.ok(prompt.includes(RESORT_KNOWLEDGE));
     assert.match(prompt, /English or Cebuano/);
