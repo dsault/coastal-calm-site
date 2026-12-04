@@ -1,4 +1,4 @@
-import { bookingLine, EMAIL, handoffSentence, PHONE, BOOKING_URL, SITE_URL, VISITOR_HOURS, LOUNGE_KARAOKE_HOURS } from "./knowledge.ts";
+import { bookingLine, CHILD_BED_POLICY, EMAIL, handoffSentence, PHONE, BOOKING_URL, SITE_URL, VISITOR_HOURS, LOUNGE_KARAOKE_HOURS } from "./knowledge.ts";
 
 export type FollowUpClass =
   | "human"
@@ -9,7 +9,8 @@ export type FollowUpClass =
   | "payment"
   | "activity-fee"
   | "early-late"
-  | "visitor-hours";
+  | "visitor-hours"
+  | "child-bed";
 
 export function guestLanguage(text: string): "en" | "ceb" {
   if (
@@ -30,6 +31,7 @@ export function followUpClass(userText: string): FollowUpClass | null {
   if (isFerryQuestion(text)) return "ferry";
   if (isPoolHoursQuestion(text)) return "pool";
   if (isVisitorHoursQuestion(text)) return "visitor-hours";
+  if (isChildBedQuestion(text)) return "child-bed";
   if (isPaymentQuestion(text)) return "payment";
   if (isActivityFeeQuestion(text)) return "activity-fee";
   if (isEarlyLateQuestion(text)) return "early-late";
@@ -84,6 +86,8 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
         return `Wala koy kumpirmado nga listahan sa paagi sa pagbayad, busa dili ko magtag-an. ${close}`;
       case "visitor-hours":
         return "Ang day use ug visitor hours kay 8:00 AM hangtod 10:00 PM. Ang mga bisita kinahanglan mo-uli sa 10:00 PM gawas kon naa silay pre-approved nga event, o mogamit sa lounge o karaoke panahon sa extended hours.";
+      case "child-bed":
+        return `${CHILD_BED_POLICY} Para sa extra bed, kontaka ang resort sa ${PHONE}.`;
       case "activity-fee":
         return `Naa mi karaoke ug billiards. Wala koy kumpirmado nga bayad, busa dili ko magtag-an. ${close}`;
       case "early-late":
@@ -107,6 +111,8 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
       return `I do not have a confirmed list of payment methods, so I will not guess. ${close}`;
     case "visitor-hours":
       return VISITOR_HOURS;
+    case "child-bed":
+      return `${CHILD_BED_POLICY} For an extra bed, contact the resort at ${PHONE}.`;
     case "activity-fee":
       return `Karaoke and billiards are available. I do not have a confirmed fee, so I will not guess one. ${close}`;
     case "early-late":
@@ -131,7 +137,7 @@ export function finalizeGuestReply(
     reply = fixedFollowUp(kind, lang);
   }
 
-  if (kind && kind !== "visitor-hours" && (!reply.includes(PHONE) || !reply.includes(EMAIL))) {
+  if (kind && kind !== "visitor-hours" && kind !== "child-bed" && (!reply.includes(PHONE) || !reply.includes(EMAIL))) {
     reply = `${reply}\n\n${handoffSentence(lang)}`.trim();
   }
   if (kind === "visitor-hours" && asksAboutExtendedHours(userText) && !reply.includes(PHONE)) {
@@ -198,6 +204,10 @@ function isPaymentQuestion(text: string): boolean {
   return /\b(payment method|payment methods|mode of payment|how (can|do) (i|we) pay|do you accept|gcash|maya|paypal|credit card|debit card|visa|mastercard)\b/i.test(
     text,
   );
+}
+
+function isChildBedQuestion(text: string): boolean {
+  return /\b(children|child|kids?|extra bed|under 5|5 years old)\b/i.test(text);
 }
 
 function isVisitorHoursQuestion(text: string): boolean {

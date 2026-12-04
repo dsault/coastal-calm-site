@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { finalizeGuestReply, followUpClass, guestLanguage } from "../src/handoff.ts";
-import { BOOKING_URL, buildSystemPrompt, EMAIL, LOUNGE_KARAOKE_HOURS, PHONE, RESORT_KNOWLEDGE, SITE_URL, VISITOR_HOURS } from "../src/knowledge.ts";
+import { BOOKING_URL, buildSystemPrompt, CHILD_BED_POLICY, EMAIL, LOUNGE_KARAOKE_HOURS, PHONE, RESORT_KNOWLEDGE, SITE_URL, VISITOR_HOURS } from "../src/knowledge.ts";
 
 describe("human handoff", () => {
   it("classifies staff requests, complaints, event quotes, and unconfirmed details", () => {
@@ -18,6 +18,8 @@ describe("human handoff", () => {
     assert.equal(followUpClass("Do you have a pool?"), null);
     assert.equal(followUpClass("Do you accept GCash?"), "payment");
     assert.equal(followUpClass("How much is karaoke?"), "activity-fee");
+    assert.equal(followUpClass("Do children stay free?"), "child-bed");
+    assert.equal(followUpClass("We need an extra bed"), "child-bed");
     assert.equal(followUpClass("what time can we visit"), "visitor-hours");
     assert.equal(followUpClass("can we stay late"), "visitor-hours");
     assert.equal(followUpClass("how late is the karaoke"), "visitor-hours");
@@ -171,6 +173,28 @@ describe("human handoff", () => {
     const bookAgain = finalizeGuestReply("How do I book?", "I can help with that.", prior);
     assert.ok(bookAgain.reply.includes(SITE_URL));
     assert.ok(bookAgain.reply.includes(BOOKING_URL));
+  });
+
+  it("quotes the child and extra bed policy exactly", () => {
+    const pages = ["policies.html", "rooms.html", "index.html", "terms.html", "privacy.html", "booking.html"];
+    for (const page of pages) {
+      assert.ok(readFileSync(page, "utf8").includes(CHILD_BED_POLICY), page);
+    }
+    assert.ok(RESORT_KNOWLEDGE.includes(CHILD_BED_POLICY));
+    assert.ok(buildSystemPrompt().includes(CHILD_BED_POLICY));
+    const site = ["policies.html", "rooms.html", "index.html", "terms.html", "privacy.html", "booking.html", "src/knowledge.ts"]
+      .map((page) => readFileSync(page, "utf8"))
+      .join("\n");
+    assert.equal(site.includes("No extra bed fee"), false);
+    assert.equal(site.includes("Children under 5 stay free when sharing the existing bed"), false);
+    const kids = finalizeGuestReply("Do children stay free?", "All children stay free.");
+    assert.ok(kids.reply.startsWith(CHILD_BED_POLICY));
+    assert.ok(kids.reply.includes(PHONE));
+    assert.equal(kids.reply.includes("All children stay free"), false);
+    const bed = finalizeGuestReply("We need an extra bed", "There is no extra bed fee.");
+    assert.ok(bed.reply.startsWith(CHILD_BED_POLICY));
+    assert.ok(bed.reply.includes(PHONE));
+    assert.equal(bed.reply.includes("no extra bed fee"), false);
   });
 
   it("lists each room type on its own rate row", () => {

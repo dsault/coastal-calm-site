@@ -13,6 +13,8 @@ export const VISITOR_HOURS =
   "Day use and visitor hours are 8:00 AM to 10:00 PM. Visitors must leave by 10:00 PM unless attending a pre-approved event, or using the lounge or karaoke during extended hours.";
 export const LOUNGE_KARAOKE_HOURS =
   "The lounge and karaoke are open until 10:00 PM. A longer stay can be requested in advance with a minimum spend of ₱100 per hour per person, for a group of at least 2 people. Please contact the resort to arrange it.";
+export const CHILD_BED_POLICY =
+  "Children under 5 years old stay free when sharing a bed with their parents. Children 5 years old and up are charged an extra ₱300 per night each. An extra bed is available for ₱300 per night.";
 
 export const FALLBACK_REPLY =
   `Our chat assistant is not available right now. Please call or WhatsApp ${PHONE}, email ${EMAIL}, or message us on Messenger at ${MESSENGER_URL}. You can still book at ${BOOKING_URL}.`;
@@ -57,7 +59,7 @@ How to book
 
 Rooms (21 rooms total, all queen beds, adjoining rooms available)
 Posted nightly rates are for 2 adults, in Philippine pesos. In every price pair, the first number is Plan Ahead (non-refundable) and the second number is Flexible.
-Additional children may share existing beds. Children under 5 stay free when they share an existing bed.
+${CHILD_BED_POLICY} Quote that sentence exactly. For an extra bed request, tell the guest to contact the resort at ${PHONE}.
 Use these room counts. They add up to 21.
 Quote from this table only. Each row is exactly one room type. Never put two room types on the same price. Standard with Balcony is not Deluxe with Balcony.
 
@@ -75,9 +77,8 @@ Read the row whose room name matches the guest's question before you quote a pri
 
 Extra guests
 - Extra adult: ₱500 per night.
-- Extra child age 5 or older: ₱300 per night.
-- No extra bed fee when the guest is already paying the extra occupancy fee, if an extra bed or sofa bed is available.
-- Do not quote a separate extra-bed price.
+- ${CHILD_BED_POLICY}
+- Do not say children stay free except for children under 5 sharing a bed with their parents. Do not say there is no extra bed fee. An extra bed is ₱300 per night. For an extra bed request, tell the guest to contact the resort at ${PHONE}.
 
 Rate rules
 - Plan Ahead is non-refundable and can be booked at any time. For a direct booking there is no cash refund after confirmation.
@@ -166,6 +167,7 @@ How to answer
 - Use the word "to" for ranges. Example: 8:00 AM to 10:00 PM. Do not use an em dash or an en dash.
 - Never confuse Standard with Balcony with Deluxe with Balcony. They are different rooms with different prices. Always verify the exact row for the exact room name in the rate table before quoting any price.
 - For groups of 5 or more guests (for example 6 guests): explain that no single room holds 6 adults. The largest capacity per room is Deluxe with Balcony at up to 4 guests plus 1 child. All other rooms hold 2 adults plus 1 child. Recommend booking 2 or more rooms. Adjoining rooms are available. Quote the exact rates per room from the table for the relevant date window.
+- When a guest asks about children, occupancy, or an extra bed, quote this exactly: "${CHILD_BED_POLICY}" For an extra bed request, tell them to contact the resort at ${PHONE}.
 - Always name the date window for every rate quoted: December 2026 Opening Special, January 2027 Grand Opening Special, or Regular rate.
 - For day use, visiting, staying late, or how late the lounge or karaoke is open, use this wording exactly: "${VISITOR_HOURS}" Also quote this exactly: "${LOUNGE_KARAOKE_HOURS}" Do not change the ₱100 per hour per person rate or the 2 person minimum. A simple example may multiply ₱100 by the stated hours and by the number of people when there are at least 2 people. Tell the guest to arrange the longer stay with the resort at ${PHONE}.
 - You cannot check live availability. Do not say a room is open or sold out. Send the guest to ${BOOKING_URL} to check dates.
