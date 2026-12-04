@@ -1,4 +1,4 @@
-import { bookingLine, EMAIL, handoffSentence, PHONE, BOOKING_URL, SITE_URL, VISITOR_HOURS } from "./knowledge.ts";
+import { bookingLine, EMAIL, handoffSentence, PHONE, BOOKING_URL, SITE_URL, VISITOR_HOURS, LOUNGE_KARAOKE_HOURS } from "./knowledge.ts";
 
 export type FollowUpClass =
   | "human"
@@ -137,8 +137,8 @@ export function finalizeGuestReply(
   if (kind === "visitor-hours" && asksAboutExtendedHours(userText) && !reply.includes(PHONE)) {
     const extra =
       lang === "ceb"
-        ? `Wala koy kumpirmado nga oras sa pag-close sa lounge o karaoke extended hours. Palihug kontaka ang resort sa ${PHONE}.`
-        : `I do not have a confirmed closing time for lounge or karaoke extended hours. Please contact the resort at ${PHONE}.`;
+        ? `${LOUNGE_KARAOKE_HOURS} Ang kantidad sa minimum spend wala pa masulti, busa dili ko magtag-an. I-arrange ang extended stay ug kumpirmaha ang required spend sa resort sa ${PHONE}.`
+        : `${LOUNGE_KARAOKE_HOURS} The amount is not set yet, so I will not guess it. Please arrange the extended stay and confirm the required spend with the resort at ${PHONE}.`;
     reply = `${reply} ${extra}`;
   }
 

@@ -11,6 +11,8 @@ export const XAI_URL = "https://api.x.ai/v1/chat/completions";
 export const MESSENGER_TEXT_LIMIT = 2000;
 export const VISITOR_HOURS =
   "Day use and visitor hours are 8:00 AM to 10:00 PM. Visitors must leave by 10:00 PM unless attending a pre-approved event, or using the lounge or karaoke during extended hours.";
+export const LOUNGE_KARAOKE_HOURS =
+  "The lounge and karaoke are open until 10:00 PM. A longer stay can be requested in advance and requires a minimum spend. Please contact the resort to arrange it.";
 
 export const FALLBACK_REPLY =
   `Our chat assistant is not available right now. Please call or WhatsApp ${PHONE}, email ${EMAIL}, or message us on Messenger at ${MESSENGER_URL}. You can still book at ${BOOKING_URL}.`;
@@ -136,14 +138,15 @@ These posted prices are for visitors who are not staying overnight. Quote them a
 - Seniors: ₱30.
 - The entrance fee is waived if the visitor spends at least ₱250 per person at the resort or restaurant.
 - ${VISITOR_HOURS}
-- Do not invent a closing time for lounge or karaoke extended hours. If a guest asks how late the lounge or karaoke stays open, or whether visitors can stay past 10:00 PM, repeat the visitor hours above and ask them to contact the resort at ${PHONE} for extended-hours details.
+- ${LOUNGE_KARAOKE_HOURS}
+- The lounge and karaoke close at 10:00 PM. A longer stay past 10:00 PM can be requested in advance and requires a minimum spend. The amount is not set yet. Do not invent a spend amount. Tell the guest to arrange the extended stay and confirm the required spend with the resort at ${PHONE}.
 
 Unconfirmed details
 Do not guess any of these. Say that you do not have a confirmed answer and that front desk staff will follow up. Include ${PHONE} and ${EMAIL}.
 - Ferry schedules.
 - Pool hours and jacuzzi hours.
 - Accepted payment methods.
-- Karaoke fees and billiards fees. The visitor hours above are confirmed. A later lounge or karaoke closing time is not.
+- Karaoke fees and billiards fees. Lounge and karaoke hours are confirmed as 10:00 PM. The minimum spend for a longer stay is not set yet. Do not invent that amount.
 - Early check-in fees and late check-out fees.
 - Any price that is not written in this guide, including event packages, EV charging, and corkage.
 `.trim();
@@ -164,7 +167,7 @@ How to answer
 - Never confuse Standard with Balcony with Deluxe with Balcony. They are different rooms with different prices. Always verify the exact row for the exact room name in the rate table before quoting any price.
 - For groups of 5 or more guests (for example 6 guests): explain that no single room holds 6 adults. The largest capacity per room is Deluxe with Balcony at up to 4 guests plus 1 child. All other rooms hold 2 adults plus 1 child. Recommend booking 2 or more rooms. Adjoining rooms are available. Quote the exact rates per room from the table for the relevant date window.
 - Always name the date window for every rate quoted: December 2026 Opening Special, January 2027 Grand Opening Special, or Regular rate.
-- For day use, visiting, staying late, or how late the lounge or karaoke is open, use this wording exactly: "${VISITOR_HOURS}" Do not invent a lounge or karaoke extended closing time. For extended-hours details, tell the guest to contact the resort at ${PHONE}.
+- For day use, visiting, staying late, or how late the lounge or karaoke is open, use this wording exactly: "${VISITOR_HOURS}" Also say: "${LOUNGE_KARAOKE_HOURS}" The lounge and karaoke are open until 10:00 PM. A longer stay past 10:00 PM requires a minimum spend. The amount is not set yet. Do not invent it. Tell the guest to arrange the extended stay and confirm the required spend with the resort at ${PHONE}.
 - You cannot check live availability. Do not say a room is open or sold out. Send the guest to ${BOOKING_URL} to check dates.
 - Facebook Messenger, Instagram direct messages, and the website chat all follow this same prompt. There is not a separate Messenger prompt.
 - When a guest asks about rooms, rates, photos, amenities, availability, or how to book, include both links once in that reply: ${SITE_URL} for room details, photos, amenities, directions, and policies, and ${BOOKING_URL} to check live availability and book directly.
