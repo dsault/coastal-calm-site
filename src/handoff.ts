@@ -1,4 +1,4 @@
-import { bookingLine, EMAIL, handoffSentence, PHONE, BOOKING_URL, SITE_URL } from "./knowledge.ts";
+import { bookingLine, EMAIL, handoffSentence, PHONE, BOOKING_URL, SITE_URL, VISITOR_HOURS } from "./knowledge.ts";
 
 export type FollowUpClass =
   | "human"
@@ -8,7 +8,8 @@ export type FollowUpClass =
   | "pool"
   | "payment"
   | "activity-fee"
-  | "early-late";
+  | "early-late"
+  | "visitor-hours";
 
 export function guestLanguage(text: string): "en" | "ceb" {
   if (
@@ -28,6 +29,7 @@ export function followUpClass(userText: string): FollowUpClass | null {
   if (isComplaintOrRefund(text)) return "complaint";
   if (isFerryQuestion(text)) return "ferry";
   if (isPoolHoursQuestion(text)) return "pool";
+  if (isVisitorHoursQuestion(text)) return "visitor-hours";
   if (isPaymentQuestion(text)) return "payment";
   if (isActivityFeeQuestion(text)) return "activity-fee";
   if (isEarlyLateQuestion(text)) return "early-late";
@@ -80,6 +82,8 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
         return `Wala koy kumpirmado nga oras sa pool ug jacuzzi, busa dili ko magtag-an. ${close}`;
       case "payment":
         return `Wala koy kumpirmado nga listahan sa paagi sa pagbayad, busa dili ko magtag-an. ${close}`;
+      case "visitor-hours":
+        return "Ang day use ug visitor hours kay 8:00 AM hangtod 10:00 PM. Ang mga bisita kinahanglan mo-uli sa 10:00 PM gawas kon naa silay pre-approved nga event, o mogamit sa lounge o karaoke panahon sa extended hours.";
       case "activity-fee":
         return `Naa mi karaoke ug billiards. Wala koy kumpirmado nga bayad, busa dili ko magtag-an. ${close}`;
       case "early-late":
@@ -101,6 +105,8 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
       return `I do not have confirmed pool or jacuzzi hours, so I will not guess them. ${close}`;
     case "payment":
       return `I do not have a confirmed list of payment methods, so I will not guess. ${close}`;
+    case "visitor-hours":
+      return VISITOR_HOURS;
     case "activity-fee":
       return `Karaoke and billiards are available. I do not have a confirmed fee, so I will not guess one. ${close}`;
     case "early-late":
@@ -125,8 +131,15 @@ export function finalizeGuestReply(
     reply = fixedFollowUp(kind, lang);
   }
 
-  if (kind && (!reply.includes(PHONE) || !reply.includes(EMAIL))) {
+  if (kind && kind !== "visitor-hours" && (!reply.includes(PHONE) || !reply.includes(EMAIL))) {
     reply = `${reply}\n\n${handoffSentence(lang)}`.trim();
+  }
+  if (kind === "visitor-hours" && asksAboutExtendedHours(userText) && !reply.includes(PHONE)) {
+    const extra =
+      lang === "ceb"
+        ? `Wala koy kumpirmado nga oras sa pag-close sa lounge o karaoke extended hours. Palihug kontaka ang resort sa ${PHONE}.`
+        : `I do not have a confirmed closing time for lounge or karaoke extended hours. Please contact the resort at ${PHONE}.`;
+    reply = `${reply} ${extra}`;
   }
 
   const alreadyShared =
@@ -186,8 +199,23 @@ function isPaymentQuestion(text: string): boolean {
   );
 }
 
+function isVisitorHoursQuestion(text: string): boolean {
+  if (/\b(what time can we visit|when can we visit|can we visit|visitor hours|day use hours|day-use hours)\b/i.test(text)) {
+    return true;
+  }
+  if (/\b(stay late|staying late|how late)\b/i.test(text)) return true;
+  if (/\b(what time|when)\b/i.test(text) && /\b(visit|visitor|day use|day-use)\b/i.test(text)) return true;
+  return /\b(karaoke|lounge)\b/i.test(text) && /\b(hour|hours|late|open|until|close|closes|closing|what time|how late|oras)\b/i.test(text);
+}
+
+function asksAboutExtendedHours(text: string): boolean {
+  return /\b(late|karaoke|lounge|extended)\b/i.test(text);
+}
+
 function isActivityFeeQuestion(text: string): boolean {
-  return /\b(karaoke|billiards|billiard|pool table)\b/i.test(text);
+  if (!/\b(karaoke|billiards|billiard|pool table)\b/i.test(text)) return false;
+  if (/\b(hour|hours|late|open|until|close|closes|closing|what time|how late|oras|extended)\b/i.test(text)) return false;
+  return true;
 }
 
 function isEarlyLateQuestion(text: string): boolean {
