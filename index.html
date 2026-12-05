@@ -5,6 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>D&D Coastal Calm Resort | Camotes Islands</title>
     <meta name="description" content="Solar-powered oceanfront eco-resort in the Camotes Islands, Cebu. Infinity pool, 21 queen rooms, January 2027 Grand Opening Special, restaurant open 8:00 AM to 10:00 PM, and event venues for up to 200 guests." />
+    <meta property="og:title" content="D&D Coastal Calm Resort | Camotes Islands" />
+    <meta property="og:description" content="Sunset at the jacuzzi and infinity pool, overlooking the sea in the Camotes Islands." />
+    <meta property="og:image" content="https://coastal-calm.com/assets/video/pool-jacuzzi-poster.jpg" />
+    <meta property="og:image:alt" content="Jacuzzi on the deck at sunset, with the sea beyond the infinity pool" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://coastal-calm.com/" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoObject",
+      "name": "Sunset at the jacuzzi",
+      "description": "The jacuzzi and infinity pool at D&D Coastal Calm Resort overlook the sea at sunset.",
+      "thumbnailUrl": "https://coastal-calm.com/assets/video/pool-jacuzzi-poster.jpg",
+      "uploadDate": "2026-12-04",
+      "contentUrl": "https://coastal-calm.com/assets/video/pool-jacuzzi-full.mp4"
+    }
+    </script>
     <link rel="stylesheet" href="styles.css" />
     <style>
       .hero-video-wrapper { position: relative; width: 100%; border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 16 / 9; max-height: 480px; }
@@ -63,6 +80,20 @@
           <div style="margin-top: 1.3rem;">
             <a href="https://letsbook.me/booking/ddcoastalcalmresort" target="_blank" rel="noopener" class="btn">Book Your Getaway</a>
             <a href="rooms.html" class="btn btn-secondary" style="margin-left: 0.75rem;">Explore Rooms</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="card sunset-card" id="sunset-jacuzzi">
+        <div class="sunset-layout">
+          <div class="sunset-copy">
+            <h2>Sunset at the jacuzzi</h2>
+            <p>The infinity pool and jacuzzi look out over the sea. At sunset the water turns gold while the jets keep running.</p>
+            <p style="margin-top: 1.1rem;"><a class="btn" href="https://letsbook.me/booking/ddcoastalcalmresort" target="_blank" rel="noopener">Book Now</a></p>
+          </div>
+          <div class="sunset-frame">
+            <img class="sunset-still" src="assets/video/pool-jacuzzi-poster.webp" alt="Jacuzzi on the deck at sunset, with the sea beyond the infinity pool" width="720" height="1280" />
+            <video id="sunsetLoop" class="sunset-loop" poster="assets/video/pool-jacuzzi-poster.jpg" muted loop playsinline preload="none" aria-label="Sunset jacuzzi, muted loop"></video>
           </div>
         </div>
       </section>
@@ -136,6 +167,10 @@
             <h2>Infinity Pool</h2>
             <p class="restaurant-tagline">Swim with a view of the sea</p>
             <p>Our infinity-edge pool sits right on the coast, blending into the ocean horizon. Cool off, relax on the loungers, or enjoy the water slide, all with panoramic Camotes sea views.</p>
+            <video class="pool-video" controls muted playsinline preload="metadata" poster="assets/video/pool-jacuzzi-poster.jpg">
+              <source src="assets/video/pool-jacuzzi-full.mp4" type="video/mp4" />
+            </video>
+            <p style="margin-top: 0.55rem; color: var(--muted); font-size: 0.92rem;">Jacuzzi and swimming pool at sunset. Sound stays off until you turn it on.</p>
             <a href="gallery.html" class="btn">See Pool Photos</a>
           </div>
           <aside class="event-side" aria-label="Infinity pool">
@@ -241,6 +276,26 @@
         <div class="lightbox-caption" id="lightbox-caption"></div>
       </div>
     </div>
+    <script>
+      (function () {
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        document.documentElement.classList.add(reduce ? "reduce-motion" : "ok-motion");
+        if (reduce) return;
+        var video = document.getElementById("sunsetLoop");
+        if (!video) return;
+        var webm = document.createElement("source");
+        webm.src = "assets/video/pool-jacuzzi-loop.webm";
+        webm.type = "video/webm";
+        var mp4 = document.createElement("source");
+        mp4.src = "assets/video/pool-jacuzzi-loop.mp4";
+        mp4.type = "video/mp4";
+        video.appendChild(webm);
+        video.appendChild(mp4);
+        video.preload = "metadata";
+        var play = video.play();
+        if (play && play.catch) play.catch(function () {});
+      })();
+    </script>
     <script src="assets/home.js"></script>
     <script src="/assets/chat-widget.js"></script>
   </body>

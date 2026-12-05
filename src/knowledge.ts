@@ -48,7 +48,7 @@ Resort
 - Facebook: ${FACEBOOK_URL}
 - Messenger: ${MESSENGER_URL}
 - Direct booking: ${BOOKING_URL} Use this to check live availability and book directly.
-- The resort is a solar-powered oceanfront stay. Rooms are air-conditioned and the resort has fiber Wi-Fi. There is an infinity pool and a jacuzzi. Pool, jacuzzi, and ocean swimming are unsupervised. There is no lifeguard. Children must be with an adult at the pool, jacuzzi, beach, and event areas.
+- The resort is a solar-powered oceanfront stay. Rooms are air-conditioned and the resort has fiber Wi-Fi. There is an infinity pool and a jacuzzi on the deck that looks out over the sea at sunset. A short sunset video of the jacuzzi is on the home page. Pool, jacuzzi, and ocean swimming are unsupervised. There is no lifeguard. Children must be with an adult at the pool, jacuzzi, beach, and event areas.
 
 How to book
 - You cannot see live availability and you cannot take payment in this chat.
