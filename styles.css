@@ -268,6 +268,67 @@ h1, h2, h3 {
   border: 1px solid var(--border);
 }
 
+/* ========== Sunset jacuzzi ========== */
+.sunset-card {
+  border: 2px solid #f0d7a8;
+  background: linear-gradient(160deg, #fffaf3 0%, #eaf6ff 100%);
+}
+
+.sunset-layout {
+  display: grid;
+  grid-template-columns: 1.2fr minmax(200px, 280px);
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.sunset-copy h2 {
+  margin-bottom: 0.45rem;
+}
+
+.sunset-copy p {
+  color: var(--muted);
+  max-width: 46ch;
+}
+
+.sunset-frame {
+  width: min(100%, 280px);
+  margin-left: auto;
+  aspect-ratio: 9 / 16;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #102433;
+  border: 8px solid #153047;
+  box-shadow: 0 12px 32px rgba(21, 48, 71, 0.18);
+}
+
+.sunset-frame img,
+.sunset-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sunset-loop {
+  display: none;
+}
+
+.ok-motion .sunset-still {
+  display: none;
+}
+
+.ok-motion .sunset-loop {
+  display: block;
+}
+
+.pool-video {
+  width: min(100%, 360px);
+  margin-top: 1.1rem;
+  border-radius: 16px;
+  background: #000;
+  display: block;
+}
+
 /* ========== Infinity Pool ========== */
 .pool-card {
   border: 2px solid #a8d4e8;
@@ -522,8 +583,13 @@ h1, h2, h3 {
     width: 100%;
   }
 
-  .event-layout {
+  .event-layout,
+  .sunset-layout {
     grid-template-columns: 1fr;
+  }
+
+  .sunset-frame {
+    margin: 0.4rem auto 0;
   }
 
   .btn-secondary {
