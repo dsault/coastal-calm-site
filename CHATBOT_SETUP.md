@@ -39,7 +39,7 @@ npx wrangler dev
 
 `XAI_MODEL` is optional. It is already set to `grok-4.20-0309-non-reasoning` under `vars` in `wrangler.jsonc`. To use another model, change that value and deploy again. Use a model name made of letters, numbers, dots, underscores, colons, or hyphens, up to 64 characters. An unsafe value falls back to `grok-4.20-0309-non-reasoning`.
 
-You can set secrets before or after the first deploy. The website widget keeps working as a static button either way. Until `XAI_API_KEY` is set, normal questions get a fallback with the resort phone, email, and Messenger link. Ferry times, pool hours, payment methods, karaoke and billiards fees, early check-in and late check-out fees, complaints, refund requests, and event quotes still get a scripted front desk reply, because those answers must not be guessed.
+You can set secrets before or after the first deploy. The website widget keeps working as a static button either way. Until `XAI_API_KEY` is set, normal questions get a fallback with the resort phone, email, and Messenger link. Ferry times, pool hours, payment methods, karaoke and billiards fees, complaints, refund requests, and event quotes still get a scripted front desk reply, because those answers must not be guessed.
 
 ## 2. Deploy
 
