@@ -112,13 +112,18 @@ export function matchRoom(name: string | undefined): RoomType | undefined {
   return ROOM_TYPES.find((r) => r.name.toLowerCase() === target);
 }
 
+function listAges(ages: number[]): string {
+  if (ages.length <= 1) return ages.join("");
+  return `${ages.slice(0, -1).join(", ")} and ${ages[ages.length - 1]}`;
+}
+
 function plural(n: number, one: string, many: string): string {
   return n === 1 ? one : many;
 }
 
 interface Extras {
   extraAdults: number;
-  freeChildAge?: number;
+  freeChildren: number[];
   bedChildren: number[];
   perNight: number;
 }
@@ -126,12 +131,12 @@ interface Extras {
 export function computeExtras(adults: number, ages: number[]): Extras {
   const extraAdults = Math.max(0, adults - 2);
   const sorted = [...ages].sort((a, b) => a - b);
-  const freeIdx = sorted.findIndex((a) => a <= FREE_CHILD_MAX_AGE);
-  const freeChildAge = freeIdx >= 0 ? sorted[freeIdx] : undefined;
-  const bedChildren = sorted.filter((_, i) => i !== freeIdx);
+  // Every child aged 5 or under sharing a bed is free. Older children need an extra bed.
+  const freeChildren = sorted.filter((a) => a <= FREE_CHILD_MAX_AGE);
+  const bedChildren = sorted.filter((a) => a > FREE_CHILD_MAX_AGE);
   return {
     extraAdults,
-    freeChildAge,
+    freeChildren,
     bedChildren,
     perNight: extraAdults * EXTRA_ADULT_PER_NIGHT + bedChildren.length * EXTRA_CHILD_BED_PER_NIGHT,
   };
@@ -150,15 +155,15 @@ const T = {
     extrasHeader: "Extra-person charges for your group, per night:",
     extraAdults: (n: number, per: number) => `${n} extra ${plural(n, "adult", "adults")} x ${formatPeso(per)} (includes the extra bed or bed space)`,
     bedChild: (age: number, per: number) => `Extra bed, child aged ${age}: ${formatPeso(per)}`,
-    freeChild: (age: number) => `Child aged ${age} sharing the existing bed: free`,
+    freeChild: (ages: number[]) => `${plural(ages.length, "Child", "Children")} aged ${listAges(ages)} sharing the existing bed: free`,
     noExtras: "No extra-person charges: the room rate for 2 adults covers your group.",
     perNightTotal: (n: number) => `Extra-person charges per night: ${formatPeso(n)}`,
     stay: (room: string, nights: number, date: string) => `Stay estimate: ${room}, ${nights} ${plural(nights, "night", "nights")}, check-in ${date}`,
-    guests: (a: number, ages: number[]) => `Guests: ${a} ${plural(a, "adult", "adults")}${ages.length ? `, ${ages.length} ${plural(ages.length, "child", "children")} (ages ${ages.join(", ")})` : ""}`,
+    guests: (a: number, ages: number[]) => `Guests: ${a} ${plural(a, "adult", "adults")}${ages.length ? `, ${ages.length} ${plural(ages.length, "child", "children")} (${plural(ages.length, "age", "ages")} ${ages.join(", ")})` : ""}`,
     roomLines: "Room rate (base, for 2 adults):",
     roomLine: (label: string, nights: number, pa: number, fx: number) => `${label}: ${nights} ${plural(nights, "night", "nights")}, Plan Ahead ${formatPeso(pa)} per night, Flexible ${formatPeso(fx)} per night`,
     extraAdultsTotal: (n: number, per: number, nights: number) => `Extra ${plural(n, "adult", "adults")}: ${n} x ${formatPeso(per)} x ${nights} ${plural(nights, "night", "nights")} = ${formatPeso(n * per * nights)}`,
-    bedChildrenTotal: (ages: number[], per: number, nights: number) => `Extra ${plural(ages.length, "bed", "beds")} for ${plural(ages.length, "child", "children")} (age ${ages.join(", ")}): ${ages.length} x ${formatPeso(per)} x ${nights} ${plural(nights, "night", "nights")} = ${formatPeso(ages.length * per * nights)}`,
+    bedChildrenTotal: (ages: number[], per: number, nights: number) => `Extra ${plural(ages.length, "bed", "beds")} for ${plural(ages.length, "child", "children")} (${plural(ages.length, "age", "ages")} ${ages.join(", ")}): ${ages.length} x ${formatPeso(per)} x ${nights} ${plural(nights, "night", "nights")} = ${formatPeso(ages.length * per * nights)}`,
     totalPA: "Total, Plan Ahead (non-refundable)",
     totalFX: "Total, Flexible (free cancellation until 3:00 PM, three days before check-in)",
     notIncluded: "Not included: breakfast (₱250 per person per night), extra pillow (₱50 per night), port transfers. The Senior and PWD discount does not stack with Plan Ahead.",
@@ -188,11 +193,11 @@ const T = {
     extrasHeader: "Dugang nga bayad sa tawo para sa inyong grupo, kada gabii:",
     extraAdults: (n: number, per: number) => `${n} ka extra nga hamtong x ${formatPeso(per)} (apil na ang extra bed o lugar sa pagbatok)`,
     bedChild: (age: number, per: number) => `Extra bed, bata nga ${age} anyos: ${formatPeso(per)}`,
-    freeChild: (age: number) => `Bata nga ${age} anyos nga mag-share sa kasamtangang kama: libre`,
+    freeChild: (ages: number[]) => `${plural(ages.length, "Bata", "Mga bata")} nga ${listAges(ages)} anyos nga mag-share sa kasamtangang kama: libre`,
     noExtras: "Walay extra nga bayad sa tawo: ang rate sa kwarto para sa 2 ka hamtong sakop na ang inyong grupo.",
     perNightTotal: (n: number) => `Dugang nga bayad sa tawo kada gabii: ${formatPeso(n)}`,
     stay: (room: string, nights: number, date: string) => `Banabana sa pagpuyo: ${room}, ${nights} ka gabii, check-in ${date}`,
-    guests: (a: number, ages: number[]) => `Mga bisita: ${a} ka hamtong${ages.length ? `, ${ages.length} ka bata (edad ${ages.join(", ")})` : ""}`,
+    guests: (a: number, ages: number[]) => `Mga bisita: ${a} ka hamtong${ages.length ? `, ${ages.length} ka bata (${plural(ages.length, "edad", "mga edad")} ${ages.join(", ")})` : ""}`,
     roomLines: "Rate sa kwarto (base, para sa 2 ka hamtong):",
     roomLine: (label: string, nights: number, pa: number, fx: number) => `${label}: ${nights} ka gabii, Plan Ahead ${formatPeso(pa)} kada gabii, Flexible ${formatPeso(fx)} kada gabii`,
     extraAdultsTotal: (n: number, per: number, nights: number) => `Extra nga hamtong: ${n} x ${formatPeso(per)} x ${nights} ka gabii = ${formatPeso(n * per * nights)}`,
@@ -225,7 +230,7 @@ function extrasLines(lang: Lang, e: Extras): string[] {
   const lines: string[] = [];
   if (e.extraAdults > 0) lines.push(t.extraAdults(e.extraAdults, EXTRA_ADULT_PER_NIGHT));
   for (const age of e.bedChildren) lines.push(t.bedChild(age, EXTRA_CHILD_BED_PER_NIGHT));
-  if (e.freeChildAge !== undefined) lines.push(t.freeChild(e.freeChildAge));
+  if (e.freeChildren.length > 0) lines.push(t.freeChild(e.freeChildren));
   return lines;
 }
 
@@ -280,7 +285,7 @@ function buildBreakdown(room: RoomType, nights: number, checkIn: string, e: Extr
     lines.push(t.bedChildrenTotal(e.bedChildren, EXTRA_CHILD_BED_PER_NIGHT, nights));
     extrasTotal += e.bedChildren.length * EXTRA_CHILD_BED_PER_NIGHT * nights;
   }
-  if (e.freeChildAge !== undefined) lines.push(t.freeChild(e.freeChildAge));
+  if (e.freeChildren.length > 0) lines.push(t.freeChild(e.freeChildren));
   if (e.extraAdults === 0 && e.bedChildren.length === 0) lines.push(t.noExtras);
   lines.push("");
   const pa = paSum + extrasTotal;

@@ -15,11 +15,11 @@ export const VISITOR_HOURS =
 export const LOUNGE_KARAOKE_HOURS =
   "The lounge and karaoke are open until 10:00 PM. A longer stay can be requested in advance with a minimum spend of ₱100 per hour per person, for a group of at least 2 people. Please contact the resort to arrange it.";
 export const CHILD_BED_POLICY =
-  "One child aged 5 years or under sharing the existing bed stays free. An extra bed for each other child up to 17 years old is ₱300 per night. Each extra adult beyond the base occupancy of 2 adults is ₱500 per night, which includes the extra bed or bed space. Guests aged 18 and over count as adults. An extra pillow is ₱50 per night.";
+  "All children aged 5 years and under sharing the existing bed stay free. A child up to 17 years old who needs an extra bed is ₱300 per night. Each extra adult beyond the base occupancy of 2 adults is ₱500 per night, which includes the extra bed or bed space. Guests aged 18 and over count as adults. An extra pillow is ₱50 per night.";
 export const OCCUPANCY_POLICY =
   "Standard and Standard with Balcony rooms hold a maximum of 2 adults plus 1 child. All Deluxe room types, including the Presidential tier room, hold a maximum of 5 guests in total. More than 2 guests in a room incur additional charges.";
 export const EARLY_LATE_POLICY =
-  "Early check-in and late check-out are subject to availability, so please request them when you book. Early check-in up to 2 hours before 3:00 PM is free, and earlier than that is charged at 25% of the room rate. Late check-out up to 1 hour after 11:00 AM is free, and a later check-out until 5:00 PM is charged at 25% of the room rate. For a check-out later than 5:00 PM, please contact the resort.";
+  "Early check-in and late check-out are subject to availability, so please request them when you book. Early check-in up to 2 hours before 3:00 PM (from 1:00 PM) is free, and earlier than that is charged at 25% of the room rate. Late check-out up to 1 hour after 11:00 AM is free, and a later check-out until 5:00 PM is charged at 25% of the room rate. For a check-out later than 5:00 PM, please contact the resort.";
 
 export const FALLBACK_REPLY =
   `Our chat assistant is not available right now. Please call or WhatsApp ${PHONE}, email ${EMAIL}, or message us on Messenger at ${MESSENGER_URL}. You can still book at ${BOOKING_URL}.`;
@@ -83,8 +83,8 @@ Read the row whose room name matches the guest's question before you quote a pri
 Extra guests
 - The base rate is for 2 adults. ${OCCUPANCY_POLICY}
 - ${CHILD_BED_POLICY}
-- Extra-person charges, stated plainly (per night, on top of the room rate for 2 adults): 1 child aged 5 or under sharing the existing bed is free. Each other child (any age up to 17) needs an extra bed at ₱300 per night. Each extra adult (3rd adult and beyond) is ₱500 per night, which includes the extra bed or bed space. Guests aged 18 and over count as adults. A second child aged 5 or under also needs an extra bed (₱300).
-- Do not say children stay free except for one child aged 5 or under sharing the existing bed. Do not say there is no extra bed fee. Standard and Standard with Balcony rooms cannot take extra adults (maximum 2 adults plus 1 child). For an extra bed request, or to confirm that an extra bed fits a room, tell the guest to contact the resort at ${PHONE}.
+- Extra-person charges, stated plainly (per night, on top of the room rate for 2 adults): every child aged 5 or under sharing the existing bed is free, however many there are. Each child aged 6 to 17 who needs an extra bed is ₱300 per night. Each extra adult (3rd adult and beyond) is ₱500 per night, which includes the extra bed or bed space. Guests aged 18 and over count as adults.
+- Do not say children stay free except children aged 5 or under sharing the existing bed. Do not say there is no extra bed fee. Standard and Standard with Balcony rooms cannot take extra adults (maximum 2 adults plus 1 child). For an extra bed request, or to confirm that an extra bed fits a room, tell the guest to contact the resort at ${PHONE}.
 
 Rate rules
 - Plan Ahead is non-refundable and can be booked at any time. For a direct booking there is no cash refund after confirmation.
@@ -125,7 +125,7 @@ Getting here
 - Ferry schedules are not in this guide. Never guess a sailing time.
 
 Policies
-- Check-in 3:00 PM. Check-out 11:00 AM. Late arrivals after 10:00 PM can be arranged in advance by contacting the resort.
+- Check-in 3:00 PM. Check-out 11:00 AM. Check-in is open until 10:00 PM. Arrival after 10:00 PM must be arranged in advance by contacting the resort.
 - ${EARLY_LATE_POLICY} Do not promise early check-in or late check-out, because it depends on availability. For a check-out later than 5:00 PM, tell the guest to contact the resort at ${PHONE}.
 - Valid government-issued photo ID at check-in (photographed at check-in). Do not ask the guest to type the ID number into the chat. Senior and PWD discounts need a valid ID at check-in and do not apply to promotional rates.
 - Full room payment in advance.

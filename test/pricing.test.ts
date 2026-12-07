@@ -8,14 +8,16 @@ import { testEnv } from "./helpers.ts";
 const TODAY = "2026-12-07";
 
 describe("extra-person charges", () => {
-  it("applies Don's rules: one child 5 or under free, bed for other children 300, extra adult 500", () => {
+  it("applies Don's rules: all children 5 or under free, bed for older children 300, extra adult 500", () => {
     assert.deepEqual(computeExtras(2, []).perNight, 0);
     assert.equal(computeExtras(2, [5]).perNight, 0);
     assert.equal(computeExtras(2, [4]).perNight, 0);
     assert.equal(computeExtras(2, [6]).perNight, 300);
     assert.equal(computeExtras(2, [10]).perNight, 300);
     assert.equal(computeExtras(2, [4, 10]).perNight, 300);
-    assert.equal(computeExtras(2, [3, 4]).perNight, 300);
+    assert.equal(computeExtras(2, [3, 4]).perNight, 0);
+    assert.equal(computeExtras(2, [3, 5]).perNight, 0);
+    assert.equal(computeExtras(2, [3, 5, 10]).perNight, 300);
     assert.equal(computeExtras(3, []).perNight, 500);
     assert.equal(computeExtras(3, [4, 10]).perNight, 800);
     assert.equal(computeExtras(4, [10, 12]).perNight, 1600);
@@ -68,6 +70,34 @@ describe("stay quote", () => {
     assert.equal(withAges.status, "missing");
     assert.match(withAges.text, /Extra-person charges per night: ₱800/);
     assert.match(withAges.text, /your check-in date/);
+  });
+
+  it("charges nothing for two children aged 5 or under sharing the bed", () => {
+    const q = quoteStay({ roomType: "Deluxe with Balcony", nights: 2, adults: 2, childrenAges: [3, 5], checkInDate: "2026-12-20" }, TODAY);
+    assert.equal(q.status, "ok");
+    if (q.status !== "ok") return;
+    assert.equal(q.extrasPerNight, 0);
+    assert.equal(q.planAheadTotal, 2150 * 2);
+    assert.equal(q.flexibleTotal, 2400 * 2);
+    assert.match(q.text, /Children aged 3 and 5 sharing the existing bed: free/);
+    assert.match(q.text, /2 children \(ages 3, 5\)/);
+    assert.doesNotMatch(q.text, /Extra bed/);
+  });
+
+  it("uses singular wording for one child", () => {
+    const q = quoteStay({ roomType: "Deluxe with Balcony", nights: 1, adults: 2, childrenAges: [10], checkInDate: "2026-12-20" }, TODAY);
+    assert.equal(q.status, "ok");
+    if (q.status !== "ok") return;
+    assert.match(q.text, /1 child \(age 10\)/);
+    assert.doesNotMatch(q.text, /ages 10\)/);
+  });
+
+  it("charges only the older child when mixing free and bed children", () => {
+    const q = quoteStay({ roomType: "Deluxe with Balcony", nights: 2, adults: 2, childrenAges: [3, 5, 10], checkInDate: "2026-12-20" }, TODAY);
+    assert.equal(q.status, "ok");
+    if (q.status !== "ok") return;
+    assert.equal(q.extrasPerNight, 300);
+    assert.equal(q.planAheadTotal, 2150 * 2 + 600);
   });
 
   it("treats guests aged 18 and over as adults and rejects bad ages", () => {
@@ -201,6 +231,6 @@ describe("guest chat stay quote flow", () => {
     const result = await createGuestReply(testEnv(), [{ role: "user", content: "Do children stay free?" }], { fetchImpl });
     assert.equal(called, false);
     assert.equal(result.source, "script");
-    assert.match(result.reply, /One child aged 5 years or under sharing the existing bed stays free/);
+    assert.match(result.reply, /All children aged 5 years and under sharing the existing bed stay free/);
   });
 });
