@@ -77,8 +77,7 @@ describe("human handoff", () => {
       "₱3,870 / ₱4,300",
       "₱4,050 / ₱4,500",
       "₱300 per night",
-      "₱200 per night",
-      "₱500 (bunk)",
+      "₱500 per night",
       "₱50 per night",
       "maximum of 5 guests in total",
       "Early check-in up to 2 hours before 3:00 PM is free",
@@ -217,7 +216,8 @@ describe("human handoff", () => {
     const policies = readFileSync("policies.html", "utf8");
     assert.ok(policies.includes("Early check-in: up to 2 hours before 3:00 PM (from 1:00 PM) is free."));
     assert.ok(policies.includes("Late check-out: up to 1 hour after 11:00 AM (until 12:00 PM) is free."));
-    assert.ok(policies.includes("Extra adult (beyond 2): ₱300 per night."));
+    assert.ok(policies.includes("Each extra adult beyond the base occupancy of 2 adults: ₱500 per night"));
+    assert.ok(policies.includes("Extra bed for each other child up to 17 years old: ₱300 per night."));
     for (const page of ["policies.html", "terms.html", "index.html"]) {
       assert.ok(readFileSync(page, "utf8").includes("maximum of 5 guests in total"), page);
     }

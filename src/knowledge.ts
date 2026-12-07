@@ -1,3 +1,4 @@
+import { manilaToday } from "./pricing.ts";
 export const PHONE = "+63 956 172 9081";
 export const EMAIL = "info@coastal-calm.com";
 export const BOOKING_URL = "https://letsbook.me/booking/ddcoastalcalmresort";
@@ -14,7 +15,7 @@ export const VISITOR_HOURS =
 export const LOUNGE_KARAOKE_HOURS =
   "The lounge and karaoke are open until 10:00 PM. A longer stay can be requested in advance with a minimum spend of ₱100 per hour per person, for a group of at least 2 people. Please contact the resort to arrange it.";
 export const CHILD_BED_POLICY =
-  "Children under 5 years old stay free when sharing the existing bed. An extra child (age 5 to 17) is ₱200 per night and an extra adult (beyond 2) is ₱300 per night. An extra bed is ₱300 (single) or ₱500 (bunk) per night, and extra occupants who need a bed are also charged for the extra bed. An extra pillow is ₱50 per night.";
+  "One child aged 5 years or under sharing the existing bed stays free. An extra bed for each other child up to 17 years old is ₱300 per night. Each extra adult beyond the base occupancy of 2 adults is ₱500 per night, which includes the extra bed or bed space. Guests aged 18 and over count as adults. An extra pillow is ₱50 per night.";
 export const OCCUPANCY_POLICY =
   "Standard and Standard with Balcony rooms hold a maximum of 2 adults plus 1 child. All Deluxe room types, including the Presidential tier room, hold a maximum of 5 guests in total. More than 2 guests in a room incur additional charges.";
 export const EARLY_LATE_POLICY =
@@ -82,8 +83,8 @@ Read the row whose room name matches the guest's question before you quote a pri
 Extra guests
 - The base rate is for 2 adults. ${OCCUPANCY_POLICY}
 - ${CHILD_BED_POLICY}
-- Guests aged 18 and over count as adults. A child is age 17 or younger.
-- Do not say children stay free except for children under 5 sharing the existing bed. Do not say there is no extra bed fee. An extra bed is ₱300 (single) or ₱500 (bunk) per night. For an extra bed request, or to confirm that an extra bed fits a room, tell the guest to contact the resort at ${PHONE}.
+- Extra-person charges, stated plainly (per night, on top of the room rate for 2 adults): 1 child aged 5 or under sharing the existing bed is free. Each other child (any age up to 17) needs an extra bed at ₱300 per night. Each extra adult (3rd adult and beyond) is ₱500 per night, which includes the extra bed or bed space. Guests aged 18 and over count as adults. A second child aged 5 or under also needs an extra bed (₱300).
+- Do not say children stay free except for one child aged 5 or under sharing the existing bed. Do not say there is no extra bed fee. Standard and Standard with Balcony rooms cannot take extra adults (maximum 2 adults plus 1 child). For an extra bed request, or to confirm that an extra bed fits a room, tell the guest to contact the resort at ${PHONE}.
 
 Rate rules
 - Plan Ahead is non-refundable and can be booked at any time. For a direct booking there is no cash refund after confirmation.
@@ -159,9 +160,10 @@ Do not guess any of these. Say that you do not have a confirmed answer and that 
 - Any price that is not written in this guide, including event packages, EV charging, and corkage.
 `.trim();
 
-export function buildSystemPrompt(): string {
+export function buildSystemPrompt(today: string = manilaToday()): string {
   return `
 You are the guest assistant for D&D Coastal Calm Resort in Poro, Camotes, Cebu. You answer from the knowledge base below and from nothing else.
+Today's date in Manila is ${today} (YYYY-MM-DD).
 
 Language
 - Reply in English or Cebuano (Bisaya), matching the guest's latest message.
@@ -174,7 +176,8 @@ How to answer
 - Use the word "to" for ranges. Example: 8:00 AM to 10:00 PM. Do not use an em dash or an en dash.
 - Never confuse Standard with Balcony with Deluxe with Balcony. They are different rooms with different prices. Always verify the exact row for the exact room name in the rate table before quoting any price.
 - For groups of 6 or more guests: explain that no single room holds 6 guests. The largest capacity per room is any Deluxe room type at up to 5 guests in total. Standard and Standard with Balcony rooms hold 2 adults plus 1 child. Recommend booking 2 or more rooms. Adjoining rooms are available. Quote the exact rates per room from the table for the relevant date window.
-- When a guest asks about children, occupancy, extra guests, or an extra bed, quote this exactly: "${CHILD_BED_POLICY}" and also this: "${OCCUPANCY_POLICY}" For an extra bed request, tell them to contact the resort at ${PHONE}.
+- When a guest asks in general about children, occupancy, extra guests, or an extra bed, quote this exactly: "${CHILD_BED_POLICY}" and also this: "${OCCUPANCY_POLICY}" For an extra bed request, tell them to contact the resort at ${PHONE}.
+- STAY TOTALS: whenever a guest gives a number of adults and children (with or without ages), room type, nights, or dates, and wants to know a price, a total, or an extra-person charge, you MUST call the calculate_stay_total tool. Never do the arithmetic yourself and never write a total yourself. Pass only what the guest said, and leave out anything they did not say. Convert dates to YYYY-MM-DD using today's date. The tool returns the itemized answer or the question to ask for the missing details, and that answer is sent to the guest. If the guest says "children" without ages, pass children_count and leave children_ages empty so the tool asks for the ages.
 - When a guest asks about early check-in or late check-out, quote this exactly: "${EARLY_LATE_POLICY}" Tell them to contact the resort at ${PHONE} to request it.
 - Always name the date window for every rate quoted: December 2026 Opening Special, January 2027 Grand Opening Special, or Regular rate.
 - For day use, visiting, staying late, or how late the lounge or karaoke is open, use this wording exactly: "${VISITOR_HOURS}" Also quote this exactly: "${LOUNGE_KARAOKE_HOURS}" Do not change the ₱100 per hour per person rate or the 2 person minimum. A simple example may multiply ₱100 by the stated hours and by the number of people when there are at least 2 people. Tell the guest to arrange the longer stay with the resort at ${PHONE}.
