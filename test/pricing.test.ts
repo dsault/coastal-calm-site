@@ -267,4 +267,11 @@ describe("guest chat stay quote flow", () => {
     await createGuestReply(testEnv(), [{ role: "user", content: "Is there parking?" }], { fetchImpl });
     assert.equal(bodies[0].tools, undefined);
   });
+  it("ignores a check-in date the guest never gave, even if the model invents one", async () => {
+    const fetchImpl = (async () =>
+      toolCallResponse({ adults: 3, children_ages: [4, 10], room_type: "Deluxe with Balcony", nights: 2, check_in_date: "2026-12-09" })) as unknown as typeof fetch;
+    const result = await createGuestReply(testEnv(), [{ role: "user", content: "3 adults, kids aged 4 and 10, Deluxe with Balcony, 2 nights, how much?" }], { fetchImpl });
+    assert.match(result.reply, /No check-in date was given/);
+    assert.doesNotMatch(result.reply, /check-in 9 December/);
+  });
 });

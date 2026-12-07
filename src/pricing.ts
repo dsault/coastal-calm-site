@@ -112,9 +112,9 @@ export function matchRoom(name: string | undefined): RoomType | undefined {
   return ROOM_TYPES.find((r) => r.name.toLowerCase() === target);
 }
 
-function listAges(ages: number[]): string {
+function listAges(ages: number[], and = "and"): string {
   if (ages.length <= 1) return ages.join("");
-  return `${ages.slice(0, -1).join(", ")} and ${ages[ages.length - 1]}`;
+  return `${ages.slice(0, -1).join(", ")} ${and} ${ages[ages.length - 1]}`;
 }
 
 function plural(n: number, one: string, many: string): string {
@@ -194,7 +194,7 @@ const T = {
     extrasHeader: "Dugang nga bayad sa tawo para sa inyong grupo, kada gabii:",
     extraAdults: (n: number, per: number) => `${n} ka extra nga hamtong x ${formatPeso(per)} (apil na ang extra bed o lugar sa pagbatok)`,
     bedChild: (age: number, per: number) => `Extra bed, bata nga ${age} anyos: ${formatPeso(per)}`,
-    freeChild: (ages: number[]) => `${plural(ages.length, "Bata", "Mga bata")} nga ${listAges(ages)} anyos nga mag-share sa kasamtangang kama: libre`,
+    freeChild: (ages: number[]) => `${plural(ages.length, "Bata", "Mga bata")} nga ${listAges(ages, "ug")} anyos nga mag-share sa kasamtangang kama: libre`,
     noExtras: "Walay extra nga bayad sa tawo: ang rate sa kwarto para sa 2 ka hamtong sakop na ang inyong grupo.",
     perNightTotal: (n: number) => `Dugang nga bayad sa tawo kada gabii: ${formatPeso(n)}`,
     stay: (room: string, nights: number, date: string) => `Banabana sa pagpuyo: ${room}, ${nights} ka gabii, check-in ${date}`,

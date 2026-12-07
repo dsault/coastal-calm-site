@@ -64,6 +64,9 @@ export function resolveModel(env: Env): string {
   return raw;
 }
 
+const DATE_HINT =
+  /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|jun(e)?|jul(y)?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?|enero|pebrero|marso|abril|mayo|hunyo|hulyo|agosto|setyembre|oktubre|nobyembre|disyembre|today|tonight|tomorrow|weekend|next|this (mon|tues|wednes|thurs|fri|satur|sun)day|karon|ugma|sunod)\b|\b\d{1,2}[/-]\d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b/i;
+
 export function buildXaiRequest(env: Env, messages: ChatMessage[], today?: string, allowTools = true) {
   const tools = allowTools ? { tools: [STAY_TOOL], tool_choice: "auto" } : {};
   return {
@@ -108,7 +111,14 @@ export async function completeWithXaiDetailed(
   const calls = allowTools ? readStayToolCalls(data) : [];
   if (calls.length > 0) {
     // The model only extracts the facts. Every number in the answer comes from quoteStay().
-    const quotes = calls.slice(0, 3).map((raw) => quoteStay(stayInputFromArgs(raw), today));
+    // Never accept a check-in date the guest did not give: the model must not guess one.
+    const guestText = messages.filter((m) => m.role === "user").slice(-4).map((m) => m.content).join("\n");
+    const dated = DATE_HINT.test(guestText);
+    const quotes = calls.slice(0, 3).map((raw) => {
+      const input = stayInputFromArgs(raw);
+      if (!dated) input.checkInDate = undefined;
+      return quoteStay(input, today);
+    });
     const text = quotes.map((q) => q.text).join("\n\n");
     return { text, quoted: true, quotes };
   }
