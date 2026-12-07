@@ -170,9 +170,10 @@ const T = {
     assumedDate: (d: string) => `No check-in date was given, so I used today (${d}) to pick the rate. Send your check-in date for the exact total.`,
     peakNote: "Some of these nights are peak dates, which have a 2-night minimum.",
     longNote: "For dates after 31 March 2027 these are regular rates. The live price shows on the booking page.",
-    standardCap: (room: string) => `A ${room} room holds a maximum of 2 adults plus 1 child, so it cannot take extra adults.`,
-    deluxeCap: "Each Deluxe room holds a maximum of 5 guests in total.",
-    doesNotFit: (room: string, a: number, c: number, g: number) => `Your group of ${a} ${plural(a, "adult", "adults")} and ${c} ${plural(c, "child", "children")} (${g} guests) does not fit in one ${room} room.`,
+    standardCap: (room: string) => `A ${room} room holds a maximum of 2 adults plus 1 child aged 6 to 17, so it cannot take extra adults.`,
+    freeKidsNote: "Children aged 5 and under sharing the existing bed are free and do not count toward the room's maximum.",
+    deluxeCap: "Each Deluxe room holds a maximum of 5 guests in total, not counting children aged 5 and under sharing the existing bed.",
+    doesNotFit: (room: string, a: number, c: number, g: number) => `Your group of ${a} ${plural(a, "adult", "adults")} and ${c} ${plural(c, "child", "children")} aged 6 to 17 (${g} guests counted toward the room limit) does not fit in one ${room} room.`,
     option: "Option",
     deluxeOption: "One Deluxe room (up to 5 guests):",
     twoRooms: "Or two rooms, with adjoining rooms available. Tell me how you would split the group and I will calculate each room.",
@@ -209,9 +210,10 @@ const T = {
     assumedDate: (d: string) => `Wala ka maghatag ug check-in nga petsa, busa gigamit nako ang karon (${d}) sa pagpili sa rate. Ipadala ang imong check-in nga petsa para sa eksaktong total.`,
     peakNote: "Ang pipila niini nga gabii kay peak dates, nga naay 2-ka-gabii nga minimum.",
     longNote: "Alang sa mga petsa human sa 31 Marso 2027 kini kay regular nga rate. Makita ang live nga presyo sa booking page.",
-    standardCap: (room: string) => `Ang ${room} nga kwarto kay hangtod 2 ka hamtong plus 1 ka bata ra, busa dili makadawat ug extra nga hamtong.`,
-    deluxeCap: "Ang matag Deluxe nga kwarto kay hangtod 5 ka bisita sa tanan.",
-    doesNotFit: (room: string, a: number, c: number, g: number) => `Ang inyong grupo nga ${a} ka hamtong ug ${c} ka bata (${g} ka bisita) dili mohaum sa usa ka ${room} nga kwarto.`,
+    standardCap: (room: string) => `Ang ${room} nga kwarto kay hangtod 2 ka hamtong plus 1 ka bata nga 6 hangtod 17 anyos ra, busa dili makadawat ug extra nga hamtong.`,
+    freeKidsNote: "Ang mga bata nga 5 anyos paubos nga mag-share sa kasamtangang kama kay libre ug dili maihap sa maximum sa kwarto.",
+    deluxeCap: "Ang matag Deluxe nga kwarto kay hangtod 5 ka bisita sa tanan, wala giapil ang mga bata nga 5 anyos paubos nga mag-share sa kama.",
+    doesNotFit: (room: string, a: number, c: number, g: number) => `Ang inyong grupo nga ${a} ka hamtong ug ${c} ka bata nga 6 hangtod 17 anyos (${g} ka bisita nga giihap sa limit) dili mohaum sa usa ka ${room} nga kwarto.`,
     option: "Kapilian",
     deluxeOption: "Usa ka Deluxe nga kwarto (hangtod 5 ka bisita):",
     twoRooms: "O duha ka kwarto, ug naa ang adjoining rooms. Ingna ko kon unsaon ninyo pagbahin ang grupo ug akong kuwentahon ang matag kwarto.",
@@ -371,16 +373,17 @@ export function quoteStay(input: StayInput, today: string = manilaToday()): Stay
   const ch = ages ?? [];
   const r = room as RoomType;
   const n = input.nights as number;
-  const guests = a + ch.length;
   const e = computeExtras(a, ch);
+  // Children aged 5 or under sharing a bed are free and do not count toward the room's maximum.
+  const guests = a + e.bedChildren.length;
 
   // Capacity.
   if (r.family === "standard") {
-    if (a > 2 || ch.length > 1) {
+    if (a > 2 || e.bedChildren.length > 1) {
       return { status: "over_capacity", text: capacityAnswer(r, a, ch, n, checkIn as string, lang, guests) + dateNote };
     }
   } else if (guests > 5) {
-    return { status: "over_capacity", text: [t.doesNotFit(r.name, a, ch.length, guests), t.deluxeCap, t.tooMany].join("\n") };
+    return { status: "over_capacity", text: [t.doesNotFit(r.name, a, e.bedChildren.length, guests), t.deluxeCap, t.freeKidsNote, t.tooMany].join("\n") };
   }
   if (a < 1) return { status: "invalid", text: t.badInput };
 
@@ -395,7 +398,8 @@ export function quoteStay(input: StayInput, today: string = manilaToday()): Stay
 
 function capacityAnswer(room: RoomType, a: number, ch: number[], n: number, checkIn: string, lang: Lang, guests: number): string {
   const t = T[lang];
-  const out: string[] = [t.doesNotFit(room.name, a, ch.length, guests), t.standardCap(room.name)];
+  const counted = ch.filter((x) => x > FREE_CHILD_MAX_AGE).length;
+  const out: string[] = [t.doesNotFit(room.name, a, counted, guests), t.standardCap(room.name), t.freeKidsNote];
   if (guests <= 5) {
     const deluxe = ROOM_TYPES.find((r) => r.name === "Deluxe with Balcony") as RoomType;
     const e = computeExtras(a, ch);

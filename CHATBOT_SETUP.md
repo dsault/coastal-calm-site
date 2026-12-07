@@ -134,6 +134,8 @@ If `/api/chat` is unreachable, or the response has no reply, the panel shows the
 
 Facts live in `src/knowledge.ts`. Website chat and Messenger both use `createGuestReply` in `src/reply.ts`, so the channels stay aligned. Answers are in English or Cebuano, matching the guest. Room questions point at the direct booking link.
 
+Stay totals come from `src/pricing.ts`, not from model arithmetic. All children aged 5 and under sharing the existing bed stay free and do not count toward the room's maximum. Standard and Standard with Balcony rooms hold a maximum of 2 adults plus 1 child aged 6 to 17. All Deluxe room types hold a maximum of 5 guests in total, not counting those free children. When a guest gives the number of adults and the children's ages, the bot returns an itemized Plan Ahead and Flexible total.
+
 The guest is told that front desk staff will follow up, with `+63 956 172 9081` and `info@coastal-calm.com`, when they:
 
 - ask for a human, staff, or the front desk

@@ -244,7 +244,7 @@ describe("human handoff", () => {
     assert.equal(standardBalcony[3], "₱1,600 / ₱1,800");
     assert.equal(deluxeBalcony[3], "₱2,150 / ₱2,400");
     assert.equal(deluxeBalcony[4], "₱2,900 / ₱3,200");
-    assert.equal(deluxeBalcony[2], "Up to 5 guests in total (most include a sofa bed)");
+    assert.equal(deluxeBalcony[2], "Up to 5 guests in total, not counting kids 5 and under sharing the bed (most include a sofa bed)");
     assert.equal(deluxeBalcony[3].includes("₱1,600"), false);
     assert.equal(standardBalcony[3].includes("₱2,150"), false);
 

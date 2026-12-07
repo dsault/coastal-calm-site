@@ -46,7 +46,7 @@ describe("stay quote", () => {
     const q = quoteStay({ roomType: "Standard", nights: 2, adults: 3, childrenAges: [4, 10], checkInDate: "2026-12-20" }, TODAY);
     assert.equal(q.status, "over_capacity");
     assert.match(q.text, /does not fit in one Standard room/);
-    assert.match(q.text, /maximum of 2 adults plus 1 child/);
+    assert.match(q.text, /maximum of 2 adults plus 1 child aged 6 to 17/);
     assert.match(q.text, /One Deluxe room/);
     assert.match(q.text, /₱5,900/);
   });
@@ -57,6 +57,49 @@ describe("stay quote", () => {
     if (q.status !== "ok") return;
     assert.equal(q.planAheadTotal, 1500 * 3 + 300 * 3);
     assert.equal(q.flexibleTotal, 1650 * 3 + 300 * 3);
+  });
+
+  it("fits 2 adults and two free children aged 3 and 5 in a Standard room", () => {
+    const q = quoteStay({ roomType: "Standard", nights: 2, adults: 2, childrenAges: [3, 5], checkInDate: "2026-12-20" }, TODAY);
+    assert.equal(q.status, "ok");
+    if (q.status !== "ok") return;
+    assert.equal(q.extrasPerNight, 0);
+    assert.equal(q.planAheadTotal, 1500 * 2);
+    assert.equal(q.flexibleTotal, 1650 * 2);
+    assert.match(q.text, /Children aged 3 and 5 sharing the existing bed: free/);
+    assert.match(q.text, /Total, Plan Ahead \(non-refundable\): ₱3,000/);
+    assert.match(q.text, /Flexible[^\n]*: ₱3,300/);
+  });
+
+  it("fits 2 adults, a 10-year-old, and a free 4-year-old in a Standard room", () => {
+    const q = quoteStay({ roomType: "Standard", nights: 2, adults: 2, childrenAges: [10, 4], checkInDate: "2026-12-20" }, TODAY);
+    assert.equal(q.status, "ok");
+    if (q.status !== "ok") return;
+    assert.equal(q.extrasPerNight, 300);
+    assert.equal(q.planAheadTotal, 1500 * 2 + 300 * 2);
+    assert.equal(q.flexibleTotal, 1650 * 2 + 300 * 2);
+    assert.match(q.text, /Child aged 4 sharing the existing bed: free/);
+    assert.match(q.text, /age 10\): 1 x ₱300 x 2 nights = ₱600/);
+  });
+
+  it("does not fit 2 adults and two children aged 10 and 12 in a Standard room", () => {
+    const q = quoteStay({ roomType: "Standard", nights: 2, adults: 2, childrenAges: [10, 12], checkInDate: "2026-12-20" }, TODAY);
+    assert.equal(q.status, "over_capacity");
+    assert.match(q.text, /does not fit in one Standard room/);
+    assert.match(q.text, /do not count toward the room's maximum/);
+  });
+
+  it("fits 5 adults plus a free child in a Deluxe room, but not a sixth counted guest", () => {
+    const ok = quoteStay({ roomType: "Deluxe with Balcony", nights: 1, adults: 5, childrenAges: [4], checkInDate: "2026-12-10" }, TODAY);
+    assert.equal(ok.status, "ok");
+    if (ok.status === "ok") {
+      assert.equal(ok.extrasPerNight, 1500);
+      assert.match(ok.text, /Child aged 4 sharing the existing bed: free/);
+    }
+    const over = quoteStay({ roomType: "Deluxe with Balcony", nights: 1, adults: 5, childrenAges: [4, 10], checkInDate: "2026-12-10" }, TODAY);
+    assert.equal(over.status, "over_capacity");
+    assert.match(over.text, /maximum of 5 guests/);
+    assert.match(over.text, /not counting children aged 5 and under/);
   });
 
   it("asks for missing ages, room, nights, or dates and shows the known extra charges", () => {
