@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createGuestReply, looksLikeStayQuote } from "../src/reply.ts";
+import { hasStayIntent, createGuestReply, looksLikeStayQuote } from "../src/reply.ts";
 import { computeExtras, quoteStay, rateWindowForNight, ROOM_TYPES, matchRoom } from "../src/pricing.ts";
 import { RESORT_KNOWLEDGE } from "../src/knowledge.ts";
 import { testEnv } from "./helpers.ts";
@@ -66,9 +66,10 @@ describe("stay quote", () => {
     assert.match(q.text, /the room type/);
     assert.match(q.text, /how many nights/);
     assert.match(q.text, /check-in date/);
-    const withAges = quoteStay({ adults: 3, childrenAges: [4, 10], roomType: "Deluxe with Balcony", nights: 2 }, TODAY);
+    const withAges = quoteStay({ adults: 3, childrenAges: [4, 10], roomType: "Deluxe with Balcony" }, TODAY);
     assert.equal(withAges.status, "missing");
     assert.match(withAges.text, /Extra-person charges per night: ₱800/);
+    assert.match(withAges.text, /how many nights/);
     assert.match(withAges.text, /your check-in date/);
   });
 
@@ -98,6 +99,17 @@ describe("stay quote", () => {
     if (q.status !== "ok") return;
     assert.equal(q.extrasPerNight, 300);
     assert.equal(q.planAheadTotal, 2150 * 2 + 600);
+  });
+
+  it("prices from today when only the check-in date is missing, and says so", () => {
+    const q = quoteStay({ roomType: "Deluxe with Balcony", nights: 2, adults: 3, childrenAges: [4, 10] }, TODAY);
+    assert.equal(q.status, "ok");
+    if (q.status !== "ok") return;
+    assert.equal(q.planAheadTotal, 5900);
+    assert.match(q.text, /No check-in date was given, so I used today \(7 December 2026\)/);
+    const std = quoteStay({ roomType: "Standard", nights: 2, adults: 3, childrenAges: [4, 10] }, TODAY);
+    assert.equal(std.status, "over_capacity");
+    assert.match(std.text, /No check-in date was given/);
   });
 
   it("treats guests aged 18 and over as adults and rejects bad ages", () => {
@@ -232,5 +244,27 @@ describe("guest chat stay quote flow", () => {
     assert.equal(called, false);
     assert.equal(result.source, "script");
     assert.match(result.reply, /All children aged 5 years and under sharing the existing bed stay free/);
+  });
+  it("does not offer the calculator for an early check-in question, and answers with the policy script", async () => {
+    assert.equal(hasStayIntent([{ role: "user", content: "Can we check in early? What time is the latest check-in?" }]), false);
+    let called = false;
+    const fetchImpl = (async () => {
+      called = true;
+      return toolCallResponse({ adults: 2, nights: 1 });
+    }) as unknown as typeof fetch;
+    const result = await createGuestReply(testEnv(), [{ role: "user", content: "Can we check in early? What time is the latest check-in?" }], { fetchImpl });
+    assert.equal(called, false);
+    assert.match(result.reply, /from 1:00 PM\) is free/);
+    assert.match(result.reply, /until 10:00 PM/);
+  });
+
+  it("only sends the calculator tool when the guest asks for a priced stay", async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const fetchImpl = (async (_u: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Hello" } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }) as unknown as typeof fetch;
+    await createGuestReply(testEnv(), [{ role: "user", content: "Is there parking?" }], { fetchImpl });
+    assert.equal(bodies[0].tools, undefined);
   });
 });

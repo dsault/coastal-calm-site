@@ -31,6 +31,15 @@ export function looksLikeStayQuote(messages: ChatMessage[]): boolean {
   return /To calculate your total I need|kinahanglan pa nako ang pipila ka detalye|Stay estimate:|Banabana sa pagpuyo:/.test(lastAssistant);
 }
 
+/** True when the guest is asking for a priced stay at any point in the recent conversation. Only then is the calculator offered to the model. */
+export function hasStayIntent(messages: ChatMessage[]): boolean {
+  if (looksLikeStayQuote(messages)) return true;
+  const recentUser = messages.filter((m) => m.role === "user").slice(-4);
+  return recentUser.some(
+    (m) => PARTY_DETAIL.test(m.content) && /\b(adults?|hamtong|nights?|gabii|room|kwarto|total|how much|pila|tagpila|cost|price|charge|bayad|rate)\b/i.test(m.content),
+  );
+}
+
 export async function createGuestReply(env: Env, messages: ChatMessage[], deps?: FetchDeps): Promise<GuestReply> {
   const lastUser = [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
   const prior = priorAssistantText(messages);
@@ -46,7 +55,7 @@ export async function createGuestReply(env: Env, messages: ChatMessage[], deps?:
   }
   try {
     const fetchImpl = deps?.fetchImpl ?? fetch;
-    const result = await completeWithXaiDetailed(env, messages, fetchImpl, manilaToday());
+    const result = await completeWithXaiDetailed(env, messages, fetchImpl, manilaToday(), hasStayIntent(messages));
     if (result.quoted) {
       // Deterministic calculator output. Do not let the generic child-bed script replace it.
       const lang = guestLanguage(lastUser);

@@ -245,7 +245,7 @@ function isActivityFeeQuestion(text: string): boolean {
 }
 
 function isEarlyLateQuestion(text: string): boolean {
-  return /\b(early check-?in|late check-?out|sayo nga check-?in)\b/i.test(text);
+  return /\b(early check-?in|late check-?out|check-?in early|check-?out late|early arrival|latest check-?in|sayo nga check-?in)\b/i.test(text) || /\b(check[- ]?in|check[- ]?out)\b[^.?!]{0,20}\b(early|late)\b/i.test(text);
 }
 
 function isEventQuote(text: string): boolean {

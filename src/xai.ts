@@ -64,14 +64,14 @@ export function resolveModel(env: Env): string {
   return raw;
 }
 
-export function buildXaiRequest(env: Env, messages: ChatMessage[], today?: string) {
+export function buildXaiRequest(env: Env, messages: ChatMessage[], today?: string, allowTools = true) {
+  const tools = allowTools ? { tools: [STAY_TOOL], tool_choice: "auto" } : {};
   return {
     model: resolveModel(env),
     temperature: XAI_TEMPERATURE,
     max_tokens: 1000,
     messages: [{ role: "system", content: buildSystemPrompt(today) }, ...messages],
-    tools: [STAY_TOOL],
-    tool_choice: "auto",
+    ...tools,
   };
 }
 
@@ -90,6 +90,7 @@ export async function completeWithXaiDetailed(
   messages: ChatMessage[],
   fetchImpl: typeof fetch,
   today?: string,
+  allowTools = true,
 ): Promise<XaiResult> {
   const res = await fetchImpl(XAI_URL, {
     method: "POST",
@@ -97,14 +98,14 @@ export async function completeWithXaiDetailed(
       Authorization: `Bearer ${env.XAI_API_KEY}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(buildXaiRequest(env, messages, today)),
+    body: JSON.stringify(buildXaiRequest(env, messages, today, allowTools)),
     signal: AbortSignal.timeout(25000),
   });
   if (!res.ok) {
     throw new Error(`xAI status ${res.status}`);
   }
   const data: unknown = await res.json();
-  const calls = readStayToolCalls(data);
+  const calls = allowTools ? readStayToolCalls(data) : [];
   if (calls.length > 0) {
     // The model only extracts the facts. Every number in the answer comes from quoteStay().
     const quotes = calls.slice(0, 3).map((raw) => quoteStay(stayInputFromArgs(raw), today));

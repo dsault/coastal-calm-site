@@ -167,6 +167,7 @@ const T = {
     totalPA: "Total, Plan Ahead (non-refundable)",
     totalFX: "Total, Flexible (free cancellation until 3:00 PM, three days before check-in)",
     notIncluded: "Not included: breakfast (₱250 per person per night), extra pillow (₱50 per night), port transfers. The Senior and PWD discount does not stack with Plan Ahead.",
+    assumedDate: (d: string) => `No check-in date was given, so I used today (${d}) to pick the rate. Send your check-in date for the exact total.`,
     peakNote: "Some of these nights are peak dates, which have a 2-night minimum.",
     longNote: "For dates after 31 March 2027 these are regular rates. The live price shows on the booking page.",
     standardCap: (room: string) => `A ${room} room holds a maximum of 2 adults plus 1 child, so it cannot take extra adults.`,
@@ -205,6 +206,7 @@ const T = {
     totalPA: "Total, Plan Ahead (non-refundable)",
     totalFX: "Total, Flexible (libre ang pag-cancel hangtod 3:00 PM, tulo ka adlaw sa wala pa ang check-in)",
     notIncluded: "Dili apil: breakfast (₱250 kada tawo kada gabii), extra nga unlan (₱50 kada gabii), port transfer. Ang Senior ug PWD discount dili mag-stack sa Plan Ahead.",
+    assumedDate: (d: string) => `Wala ka maghatag ug check-in nga petsa, busa gigamit nako ang karon (${d}) sa pagpili sa rate. Ipadala ang imong check-in nga petsa para sa eksaktong total.`,
     peakNote: "Ang pipila niini nga gabii kay peak dates, nga naay 2-ka-gabii nga minimum.",
     longNote: "Alang sa mga petsa human sa 31 Marso 2027 kini kay regular nga rate. Makita ang live nga presyo sa booking page.",
     standardCap: (room: string) => `Ang ${room} nga kwarto kay hangtod 2 ka hamtong plus 1 ka bata ra, busa dili makadawat ug extra nga hamtong.`,
@@ -333,6 +335,15 @@ export function quoteStay(input: StayInput, today: string = manilaToday()): Stay
   if (!checkIn) missing.push(t.date);
   else if (checkIn < today) return { status: "invalid", text: t.pastDate };
 
+  // A missing check-in date alone should not block the quote: price it from today and say so.
+  let assumedDate = false;
+  if (!checkIn && missing.length === 1) {
+    checkIn = today;
+    assumedDate = true;
+    missing.length = 0;
+  }
+  const dateNote = assumedDate ? `\n\n${t.assumedDate(fmtDate(today))}` : "";
+
   const askLines = (): string => {
     const parts: string[] = [t.needIntro, "- " + missing.join("\n- ")];
     if (!room) parts.push(t.roomsList + ROOM_NAMES.join(", ") + ".");
@@ -366,7 +377,7 @@ export function quoteStay(input: StayInput, today: string = manilaToday()): Stay
   // Capacity.
   if (r.family === "standard") {
     if (a > 2 || ch.length > 1) {
-      return { status: "over_capacity", text: capacityAnswer(r, a, ch, n, checkIn as string, lang, guests) };
+      return { status: "over_capacity", text: capacityAnswer(r, a, ch, n, checkIn as string, lang, guests) + dateNote };
     }
   } else if (guests > 5) {
     return { status: "over_capacity", text: [t.doesNotFit(r.name, a, ch.length, guests), t.deluxeCap, t.tooMany].join("\n") };
@@ -379,7 +390,7 @@ export function quoteStay(input: StayInput, today: string = manilaToday()): Stay
   if (b.hasPeak) notes.push(t.peakNote);
   if (b.afterMarch) notes.push(t.longNote);
   lines.push("", t.notIncluded, ...notes);
-  return { status: "ok", text: lines.join("\n"), planAheadTotal: b.planAheadTotal, flexibleTotal: b.flexibleTotal, extrasPerNight: e.perNight };
+  return { status: "ok", text: lines.join("\n") + dateNote, planAheadTotal: b.planAheadTotal, flexibleTotal: b.flexibleTotal, extrasPerNight: e.perNight };
 }
 
 function capacityAnswer(room: RoomType, a: number, ch: number[], n: number, checkIn: string, lang: Lang, guests: number): string {
