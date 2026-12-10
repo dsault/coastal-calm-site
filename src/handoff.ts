@@ -1,4 +1,4 @@
-import { bookingLine, CHILD_BED_POLICY, EMAIL, handoffSentence, PHONE, BOOKING_URL, SITE_URL, VISITOR_HOURS, LOUNGE_KARAOKE_HOURS } from "./knowledge.ts";
+import { bookingLine, CHILD_BED_POLICY, EARLY_LATE_POLICY, EMAIL, OCCUPANCY_POLICY, handoffSentence, PHONE, BOOKING_URL, SITE_URL, VISITOR_HOURS, LOUNGE_KARAOKE_HOURS } from "./knowledge.ts";
 
 export type FollowUpClass =
   | "human"
@@ -87,11 +87,11 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
       case "visitor-hours":
         return "Ang day use ug visitor hours kay 8:00 AM hangtod 10:00 PM. Ang mga bisita kinahanglan mo-uli sa 10:00 PM gawas kon naa silay pre-approved nga event, o mogamit sa lounge o karaoke panahon sa extended hours.";
       case "child-bed":
-        return `${CHILD_BED_POLICY} Para sa extra bed, kontaka ang resort sa ${PHONE}.`;
+        return `${CHILD_BED_POLICY} ${OCCUPANCY_POLICY} Para sa extra bed, kontaka ang resort sa ${PHONE}.`;
       case "activity-fee":
         return `Naa mi karaoke ug billiards. Wala koy kumpirmado nga bayad, busa dili ko magtag-an. ${close}`;
       case "early-late":
-        return `Ang check-in kay 3:00 PM ug ang check-out kay 11:00 AM. Wala koy kumpirmado nga bayad sa sayo nga check-in o sa late check-out, busa dili ko magtag-an. ${close}`;
+        return `Ang check-in kay gikan 3:00 PM hangtod 10:00 PM (kon mas ulahi sa 10:00 PM, kinahanglan hangyoon una sa resort) ug ang check-out kay 11:00 AM. Ang sayo nga check-in ug late check-out kay subject sa availability, busa palihug hangyoa kini inig book. Ang sayo nga check-in hangtod 2 ka oras sa wala pa ang 3:00 PM (gikan 1:00 PM) kay libre, ug kon mas sayo pa niana, 25% sa room rate ang bayad. Ang late check-out hangtod 1 ka oras human sa 11:00 AM kay libre, ug ang mas ulahi nga check-out hangtod 5:00 PM kay 25% sa room rate. ${close}`;
       case "event":
         return `Naay Event Tent (hangtod 200 ka bisita), Function Hall (150 sa restaurant ug lounge), mga ocean patio, pool deck, ug bamboo structures. Wala koy presyo sa event o group package, busa dili ko magtag-an. ${close} ${bookingLine(lang)}`;
       default:
@@ -112,11 +112,11 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
     case "visitor-hours":
       return VISITOR_HOURS;
     case "child-bed":
-      return `${CHILD_BED_POLICY} For an extra bed, contact the resort at ${PHONE}.`;
+      return `${CHILD_BED_POLICY} ${OCCUPANCY_POLICY} For an extra bed, contact the resort at ${PHONE}.`;
     case "activity-fee":
       return `Karaoke and billiards are available. I do not have a confirmed fee, so I will not guess one. ${close}`;
     case "early-late":
-      return `Check-in is 3:00 PM and check-out is 11:00 AM. I do not have a confirmed early check-in or late check-out fee, so I will not guess one. ${close}`;
+      return `Check-in is from 3:00 PM until 10:00 PM (arrival after 10:00 PM must be arranged in advance) and check-out is 11:00 AM. ${EARLY_LATE_POLICY} ${close}`;
     case "event":
       return `We can host groups at the Event Tent (up to 200 guests), the Function Hall (150 across the restaurant and lounge), the ocean patios, the pool deck, and the bamboo structures. I do not have package prices. ${close} ${bookingLine(lang)}`;
     default:
@@ -207,7 +207,7 @@ function isPaymentQuestion(text: string): boolean {
 }
 
 function isChildBedQuestion(text: string): boolean {
-  return /\b(children|child|kids?|extra bed|under 5|5 years old)\b/i.test(text);
+  return /\b(children|child|kids?|extra bed|extra (adult|guest|person|people|pillow)s?|bunk|occupancy|under 5|5 years old)\b/i.test(text);
 }
 
 function isVisitorHoursQuestion(text: string): boolean {
@@ -245,7 +245,7 @@ function isActivityFeeQuestion(text: string): boolean {
 }
 
 function isEarlyLateQuestion(text: string): boolean {
-  return /\b(early check-?in|late check-?out|sayo nga check-?in)\b/i.test(text);
+  return /\b(early check-?in|late check-?out|check-?in early|check-?out late|early arrival|latest check-?in|sayo nga check-?in)\b/i.test(text) || /\b(check[- ]?in|check[- ]?out)\b[^.?!]{0,20}\b(early|late)\b/i.test(text);
 }
 
 function isEventQuote(text: string): boolean {

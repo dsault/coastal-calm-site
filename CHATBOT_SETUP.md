@@ -39,7 +39,7 @@ npx wrangler dev
 
 `XAI_MODEL` is optional. It is already set to `grok-4.20-0309-non-reasoning` under `vars` in `wrangler.jsonc`. To use another model, change that value and deploy again. Use a model name made of letters, numbers, dots, underscores, colons, or hyphens, up to 64 characters. An unsafe value falls back to `grok-4.20-0309-non-reasoning`.
 
-You can set secrets before or after the first deploy. The website widget keeps working as a static button either way. Until `XAI_API_KEY` is set, normal questions get a fallback with the resort phone, email, and Messenger link. Ferry times, pool hours, payment methods, karaoke and billiards fees, early check-in and late check-out fees, complaints, refund requests, and event quotes still get a scripted front desk reply, because those answers must not be guessed.
+You can set secrets before or after the first deploy. The website widget keeps working as a static button either way. Until `XAI_API_KEY` is set, normal questions get a fallback with the resort phone, email, and Messenger link. Ferry times, pool hours, payment methods, karaoke and billiards fees, complaints, refund requests, and event quotes still get a scripted front desk reply, because those answers must not be guessed.
 
 ## 2. Deploy
 
@@ -133,6 +133,8 @@ If `/api/chat` is unreachable, or the response has no reply, the panel shows the
 ## 7. What the assistant will say
 
 Facts live in `src/knowledge.ts`. Website chat and Messenger both use `createGuestReply` in `src/reply.ts`, so the channels stay aligned. Answers are in English or Cebuano, matching the guest. Room questions point at the direct booking link.
+
+Stay totals come from `src/pricing.ts`, not from model arithmetic. All children aged 5 and under sharing the existing bed stay free and do not count toward the room's maximum. Standard and Standard with Balcony rooms hold a maximum of 2 adults plus 1 child aged 6 to 17. All Deluxe room types hold a maximum of 5 guests in total, not counting those free children. When a guest gives the number of adults and the children's ages, the bot returns an itemized Plan Ahead and Flexible total.
 
 The guest is told that front desk staff will follow up, with `+63 956 172 9081` and `info@coastal-calm.com`, when they:
 

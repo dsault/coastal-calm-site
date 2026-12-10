@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { finalizeGuestReply, followUpClass, guestLanguage } from "../src/handoff.ts";
-import { BOOKING_URL, buildSystemPrompt, CHILD_BED_POLICY, EMAIL, LOUNGE_KARAOKE_HOURS, PHONE, RESORT_KNOWLEDGE, SITE_URL, VISITOR_HOURS } from "../src/knowledge.ts";
+import { BOOKING_URL, buildSystemPrompt, CHILD_BED_POLICY, EARLY_LATE_POLICY, EMAIL, LOUNGE_KARAOKE_HOURS, OCCUPANCY_POLICY, PHONE, RESORT_KNOWLEDGE, SITE_URL, VISITOR_HOURS } from "../src/knowledge.ts";
 
 describe("human handoff", () => {
   it("classifies staff requests, complaints, event quotes, and unconfirmed details", () => {
@@ -76,8 +76,13 @@ describe("human handoff", () => {
       "₱3,600 / ₱4,000",
       "₱3,870 / ₱4,300",
       "₱4,050 / ₱4,500",
-      "₱500 per night",
       "₱300 per night",
+      "₱500 per night",
+      "₱50 per night",
+      "maximum of 5 guests in total",
+      "Early check-in up to 2 hours before 3:00 PM (from 1:00 PM) is free",
+      "Late check-out up to 1 hour after 11:00 AM is free",
+      "25% of the room rate",
       "₱250 per person per night",
       "₱1,000 refundable",
       "₱5,000",
@@ -147,7 +152,7 @@ describe("human handoff", () => {
     assert.match(prompt, /English or Cebuano/);
     assert.match(prompt, /Do not use an em dash or an en dash/);
     assert.match(prompt, /Never confuse Standard with Balcony with Deluxe with Balcony/);
-    assert.match(prompt, /no single room holds 6 adults/);
+    assert.match(prompt, /no single room holds 6 guests/);
     assert.match(prompt, /December 2026 Opening Special, January 2027 Grand Opening Special, or Regular rate/);
     assert.ok(prompt.includes(SITE_URL));
     assert.ok(prompt.includes(BOOKING_URL));
@@ -195,6 +200,28 @@ describe("human handoff", () => {
     assert.ok(bed.reply.startsWith(CHILD_BED_POLICY));
     assert.ok(bed.reply.includes(PHONE));
     assert.equal(bed.reply.includes("no extra bed fee"), false);
+    const adult = finalizeGuestReply("How much is an extra adult?", "Extra adult is ₱500.");
+    assert.ok(adult.reply.startsWith(CHILD_BED_POLICY));
+    assert.equal(adult.reply.includes("₱500."), false);
+    assert.ok(adult.reply.includes(OCCUPANCY_POLICY));
+  });
+
+  it("quotes the early check-in and late check-out policy exactly", () => {
+    assert.ok(buildSystemPrompt().includes(EARLY_LATE_POLICY));
+    const late = finalizeGuestReply("Is there a late check-out fee?", "I do not know.");
+    assert.ok(late.reply.includes(EARLY_LATE_POLICY));
+    assert.ok(late.reply.includes(PHONE));
+    assert.equal(late.reply.includes("will not guess"), false);
+    assert.ok(readFileSync("terms.html", "utf8").includes(EARLY_LATE_POLICY));
+    const policies = readFileSync("policies.html", "utf8");
+    assert.ok(policies.includes("Early check-in: up to 2 hours before 3:00 PM (from 1:00 PM) is free."));
+    assert.ok(policies.includes("Late check-out: up to 1 hour after 11:00 AM (until 12:00 PM) is free."));
+    assert.ok(policies.includes("Each extra adult beyond the base occupancy of 2 adults: ₱500 per night"));
+    assert.ok(policies.includes("Extra bed for each child up to 17 years old who needs one: ₱300 per night."));
+    for (const page of ["policies.html", "terms.html", "index.html"]) {
+      assert.ok(readFileSync(page, "utf8").includes("maximum of 5 guests in total"), page);
+    }
+    assert.ok(RESORT_KNOWLEDGE.includes(OCCUPANCY_POLICY));
   });
 
   it("lists each room type on its own rate row", () => {
@@ -217,7 +244,7 @@ describe("human handoff", () => {
     assert.equal(standardBalcony[3], "₱1,600 / ₱1,800");
     assert.equal(deluxeBalcony[3], "₱2,150 / ₱2,400");
     assert.equal(deluxeBalcony[4], "₱2,900 / ₱3,200");
-    assert.equal(deluxeBalcony[2], "Up to 4 guests + 1 child (most include a sofa bed)");
+    assert.equal(deluxeBalcony[2], "Up to 5 guests in total, not counting kids 5 and under sharing the bed (most include a sofa bed)");
     assert.equal(deluxeBalcony[3].includes("₱1,600"), false);
     assert.equal(standardBalcony[3].includes("₱2,150"), false);
 
