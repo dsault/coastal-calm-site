@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { handleChat } from "../src/chat.ts";
-import { ATTACHMENT_MARKER, isJobApplication } from "../src/handoff.ts";
+import { ATTACHMENT_MARKER, followUpClass, isJobApplication } from "../src/handoff.ts";
 import { buildSystemPrompt, DECEMBER_CARD_URL, asksAboutDecemberRates, isDecemberSpecialActive } from "../src/knowledge.ts";
 import { collectInboundTexts } from "../src/messenger.ts";
 import { routeRequest } from "../src/index.ts";
@@ -30,7 +30,6 @@ describe("job seekers and resumes", () => {
       "Are you hiring?",
       "Here is my CV",
       "Asa ko maka send sa akong resume? Gusto ko mo apply ug trabaho.",
-      ATTACHMENT_MARKER,
     ]) {
       assert.equal(isJobApplication(text), true, text);
     }
@@ -91,7 +90,18 @@ describe("job seekers and resumes", () => {
     );
     assert.equal(res.status, 200);
     assert.equal(sent.length, 1);
-    assert.match(sent[0], /info@coastal-calm\.com/);
+    const body = JSON.parse(sent[0]) as { message: { text: string } };
+    assert.equal(
+      body.message.text,
+      "Thank you, we received your file. Our front desk team will review it and follow up. If you are applying for a job, please email your resume to info@coastal-calm.com.",
+    );
+  });
+
+  it("keeps the job-specific reply for text job and resume messages, and uses the neutral reply for attachment-only", async () => {
+    assert.equal(followUpClass(ATTACHMENT_MARKER), "attachment");
+    assert.equal(followUpClass("Here is my resume"), "job");
+    const job = await chat("I would like to apply for a job");
+    assert.equal(job.reply, "Thank you for your interest in working with D&D Coastal Calm Resort! Please email your resume or application to info@coastal-calm.com.");
   });
 });
 

@@ -11,7 +11,8 @@ export type FollowUpClass =
   | "early-late"
   | "visitor-hours"
   | "child-bed"
-  | "job";
+  | "job"
+  | "attachment";
 
 export function guestLanguage(text: string): "en" | "ceb" {
   if (
@@ -27,6 +28,7 @@ export function guestLanguage(text: string): "en" | "ceb" {
 export function followUpClass(userText: string): FollowUpClass | null {
   const text = userText.trim();
   if (!text) return null;
+  if (text.includes(ATTACHMENT_MARKER)) return "attachment";
   if (isJobApplication(text)) return "job";
   if (asksForHuman(text)) return "human";
   if (isComplaintOrRefund(text)) return "complaint";
@@ -46,7 +48,6 @@ export const ATTACHMENT_MARKER = "[The sender sent a file or image attachment wi
 
 /** True when the person is asking about a job, applying, or sending a resume, CV, or application. */
 export function isJobApplication(text: string): boolean {
-  if (text.includes(ATTACHMENT_MARKER)) return true;
   if (/\b(r[eé]sum[eé]s?|curriculum vitae|cvs?|bio-?data|biodata)\b/i.test(text)) return true;
   if (/\bjob\s+(application|applicant|opening|openings|vacanc(y|ies)|offer|posting|inquiry)\b/i.test(text)) return true;
   if (/\b(hiring|job\s*seeker|looking for (a )?job|work for (you|the resort)|trabaho)\b/i.test(text)) return true;
@@ -61,6 +62,14 @@ export function jobApplicationReply(lang: "en" | "ceb"): string {
     return `Salamat sa imong interes sa pag-apply sa D&D Coastal Calm Resort! Palihug ipadala ang imong resume o aplikasyon pinaagi sa email sa ${EMAIL}.`;
   }
   return `Thank you for your interest in working with D&D Coastal Calm Resort! Please email your resume or application to ${EMAIL}.`;
+}
+
+/** Neutral reply for a Messenger or Instagram file or image sent with no text (payment screenshot, photo of a problem, or a resume). */
+export function attachmentReply(lang: "en" | "ceb"): string {
+  if (lang === "ceb") {
+    return `Salamat, nadawat namo ang imong file. Susihon kini sa among front desk team ug sila ang mobalik kanimo. Kon nag-apply ka ug trabaho, palihug ipadala ang imong resume pinaagi sa email sa ${EMAIL}.`;
+  }
+  return `Thank you, we received your file. Our front desk team will review it and follow up. If you are applying for a job, please email your resume to ${EMAIL}.`;
 }
 
 export function wantsBookingLink(userText: string): boolean {
@@ -98,6 +107,8 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
   const close = handoffSentence(lang);
   if (lang === "ceb") {
     switch (kind) {
+      case "attachment":
+        return attachmentReply(lang);
       case "job":
         return jobApplicationReply(lang);
       case "human":
@@ -125,6 +136,8 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
     }
   }
   switch (kind) {
+    case "attachment":
+      return attachmentReply(lang);
     case "job":
       return jobApplicationReply(lang);
     case "human":
@@ -165,7 +178,7 @@ export function finalizeGuestReply(
     reply = fixedFollowUp(kind, lang);
   }
 
-  if (kind && kind !== "visitor-hours" && kind !== "child-bed" && kind !== "job" && (!reply.includes(PHONE) || !reply.includes(EMAIL))) {
+  if (kind && kind !== "visitor-hours" && kind !== "child-bed" && kind !== "job" && kind !== "attachment" && (!reply.includes(PHONE) || !reply.includes(EMAIL))) {
     reply = `${reply}\n\n${handoffSentence(lang)}`.trim();
   }
   if (kind === "visitor-hours" && asksAboutExtendedHours(userText) && !reply.includes(PHONE)) {
