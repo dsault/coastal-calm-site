@@ -10,11 +10,12 @@ export type FollowUpClass =
   | "activity-fee"
   | "early-late"
   | "visitor-hours"
-  | "child-bed";
+  | "child-bed"
+  | "job";
 
 export function guestLanguage(text: string): "en" | "ceb" {
   if (
-    /\b(unsa|asa|pila|tagpila|pwede|palihog|palihug|salamat|maayong|maayo|kanus-a|unsaon|kumusta|ambot|reserba|kaayo|buntag|ngano|nganong|wala|naa|kuwarto|kwarto|gabii|reklamo|kasal|iskedyul|oras|bayad|presyo|tawag|motawag|gusto|makigstorya|dili|naay|pasayloa|kumpirmado)\b/i.test(
+    /\b(unsa|asa|pila|tagpila|pwede|palihog|palihug|salamat|maayong|maayo|kanus-a|unsaon|kumusta|ambot|reserba|kaayo|buntag|ngano|nganong|wala|naa|kuwarto|kwarto|gabii|reklamo|kasal|iskedyul|oras|bayad|presyo|tawag|motawag|gusto|makigstorya|dili|naay|pasayloa|kumpirmado|trabaho|akong|nimo|inyong)\b/i.test(
       text,
     )
   ) {
@@ -26,6 +27,7 @@ export function guestLanguage(text: string): "en" | "ceb" {
 export function followUpClass(userText: string): FollowUpClass | null {
   const text = userText.trim();
   if (!text) return null;
+  if (isJobApplication(text)) return "job";
   if (asksForHuman(text)) return "human";
   if (isComplaintOrRefund(text)) return "complaint";
   if (isFerryQuestion(text)) return "ferry";
@@ -37,6 +39,28 @@ export function followUpClass(userText: string): FollowUpClass | null {
   if (isEarlyLateQuestion(text)) return "early-late";
   if (isEventQuote(text)) return "event";
   return null;
+}
+
+/** Marker text used when a Messenger or Instagram message arrives with a file or image attachment and no text. */
+export const ATTACHMENT_MARKER = "[The sender sent a file or image attachment with no text.]";
+
+/** True when the person is asking about a job, applying, or sending a resume, CV, or application. */
+export function isJobApplication(text: string): boolean {
+  if (text.includes(ATTACHMENT_MARKER)) return true;
+  if (/\b(r[eé]sum[eé]s?|curriculum vitae|cvs?|bio-?data|biodata)\b/i.test(text)) return true;
+  if (/\bjob\s+(application|applicant|opening|openings|vacanc(y|ies)|offer|posting|inquiry)\b/i.test(text)) return true;
+  if (/\b(hiring|job\s*seeker|looking for (a )?job|work for (you|the resort)|trabaho)\b/i.test(text)) return true;
+  if (/\b(apply|applying|applicant|aplikar|mo-?apply)\b[^.?!]{0,40}\b(job|jobs|position|work|employment|staff|resort|here|trabaho)\b/i.test(text)) return true;
+  if (/\b(job|jobs|position|employment|trabaho)\b[^.?!]{0,40}\b(apply|applying|application|applicant)\b/i.test(text)) return true;
+  return false;
+}
+
+/** Fixed short reply for job seekers. Never promises an interview and never discusses salary. */
+export function jobApplicationReply(lang: "en" | "ceb"): string {
+  if (lang === "ceb") {
+    return `Salamat sa imong interes sa pag-apply sa D&D Coastal Calm Resort! Palihug ipadala ang imong resume o aplikasyon pinaagi sa email sa ${EMAIL}.`;
+  }
+  return `Thank you for your interest in working with D&D Coastal Calm Resort! Please email your resume or application to ${EMAIL}.`;
 }
 
 export function wantsBookingLink(userText: string): boolean {
@@ -74,6 +98,8 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
   const close = handoffSentence(lang);
   if (lang === "ceb") {
     switch (kind) {
+      case "job":
+        return jobApplicationReply(lang);
       case "human":
         return close;
       case "complaint":
@@ -83,7 +109,7 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
       case "pool":
         return `Wala koy kumpirmado nga oras sa pool ug jacuzzi, busa dili ko magtag-an. ${close}`;
       case "payment":
-        return `Wala koy kumpirmado nga listahan sa paagi sa pagbayad, busa dili ko magtag-an. ${close}`;
+        return `Sa among direct booking site, ${BOOKING_URL}, pwede na magbayad pinaagi sa bank transfer QR code nga makita sa checkout. ${close}`;
       case "visitor-hours":
         return "Ang day use ug visitor hours kay 8:00 AM hangtod 10:00 PM. Ang mga bisita kinahanglan mo-uli sa 10:00 PM gawas kon naa silay pre-approved nga event, o mogamit sa lounge o karaoke panahon sa extended hours.";
       case "child-bed":
@@ -99,6 +125,8 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
     }
   }
   switch (kind) {
+    case "job":
+      return jobApplicationReply(lang);
     case "human":
       return close;
     case "complaint":
@@ -108,7 +136,7 @@ export function fixedFollowUp(kind: FollowUpClass, lang: "en" | "ceb"): string {
     case "pool":
       return `I do not have confirmed pool or jacuzzi hours, so I will not guess them. ${close}`;
     case "payment":
-      return `I do not have a confirmed list of payment methods, so I will not guess. ${close}`;
+      return `On our direct booking site, ${BOOKING_URL}, you can now pay by bank transfer QR code, which is offered at checkout. ${close}`;
     case "visitor-hours":
       return VISITOR_HOURS;
     case "child-bed":
@@ -137,7 +165,7 @@ export function finalizeGuestReply(
     reply = fixedFollowUp(kind, lang);
   }
 
-  if (kind && kind !== "visitor-hours" && kind !== "child-bed" && (!reply.includes(PHONE) || !reply.includes(EMAIL))) {
+  if (kind && kind !== "visitor-hours" && kind !== "child-bed" && kind !== "job" && (!reply.includes(PHONE) || !reply.includes(EMAIL))) {
     reply = `${reply}\n\n${handoffSentence(lang)}`.trim();
   }
   if (kind === "visitor-hours" && asksAboutExtendedHours(userText) && !reply.includes(PHONE)) {
@@ -201,7 +229,7 @@ function isPoolHoursQuestion(text: string): boolean {
 }
 
 function isPaymentQuestion(text: string): boolean {
-  return /\b(payment method|payment methods|mode of payment|how (can|do) (i|we) pay|do you accept|gcash|maya|paypal|credit card|debit card|visa|mastercard)\b/i.test(
+  return /\b(payment method|payment methods|mode of payment|how (can|do) (i|we) pay|do you accept|gcash|maya|paypal|credit card|debit card|visa|mastercard|bank transfer|bank deposit|qr code|qr)\b/i.test(
     text,
   );
 }

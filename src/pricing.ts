@@ -250,6 +250,7 @@ interface Breakdown {
   lines: string[];
   hasPeak: boolean;
   afterMarch: boolean;
+  hasDecember: boolean;
 }
 
 function buildBreakdown(room: RoomType, nights: number, checkIn: string, e: Extras, lang: Lang, ages: number[], adults: number): Breakdown {
@@ -259,6 +260,7 @@ function buildBreakdown(room: RoomType, nights: number, checkIn: string, e: Extr
   let fxSum = 0;
   let hasPeak = false;
   let afterMarch = false;
+  let hasDecember = false;
   for (let i = 0; i < nights; i++) {
     const night = addDays(checkIn, i);
     const w = rateWindowForNight(room, night);
@@ -268,6 +270,7 @@ function buildBreakdown(room: RoomType, nights: number, checkIn: string, e: Extr
     const cur = perWindow.get(w) ?? { n: 0, pa: r.planAhead, fx: r.flexible };
     cur.n += 1;
     perWindow.set(w, cur);
+    if (w === "december" && night >= "2026-12-01") hasDecember = true;
     if (inRanges(night, PEAK_RANGES)) hasPeak = true;
     if (night > "2027-03-31") afterMarch = true;
   }
@@ -296,7 +299,7 @@ function buildBreakdown(room: RoomType, nights: number, checkIn: string, e: Extr
   const fx = fxSum + extrasTotal;
   lines.push(`${t.totalPA}: ${formatPeso(pa)}`);
   lines.push(`${t.totalFX}: ${formatPeso(fx)}`);
-  return { planAheadTotal: pa, flexibleTotal: fx, lines, hasPeak, afterMarch };
+  return { planAheadTotal: pa, flexibleTotal: fx, lines, hasPeak, afterMarch, hasDecember };
 }
 
 export function quoteStay(input: StayInput, today: string = manilaToday()): StayQuote {
@@ -392,6 +395,13 @@ export function quoteStay(input: StayInput, today: string = manilaToday()): Stay
   const notes: string[] = [];
   if (b.hasPeak) notes.push(t.peakNote);
   if (b.afterMarch) notes.push(t.longNote);
+  if (b.hasDecember && today <= "2026-12-31") {
+    notes.push(
+      lang === "ceb"
+        ? "December 2026 Opening Special: ang non-refundable nga rate kinahanglan i-book ug bayran sa tibuok labing menos 3 ka adlaw daan. Ang Flexible kay standard cancellation terms. Ang breakfast kay ₱250 kada tawo kada gabii kon i-book daan uban sa kwarto."
+        : "December 2026 Opening Special: the non-refundable rate must be booked and paid in full at least 3 days in advance. The Flexible rate follows standard cancellation terms. Breakfast is ₱250 per person per night when booked in advance with the room.",
+    );
+  }
   lines.push("", t.notIncluded, ...notes);
   return { status: "ok", text: lines.join("\n") + dateNote, planAheadTotal: b.planAheadTotal, flexibleTotal: b.flexibleTotal, extrasPerNight: e.perNight };
 }

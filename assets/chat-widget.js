@@ -40,7 +40,9 @@
         var item = messages[i];
         if (!item || (item.role !== "user" && item.role !== "assistant")) continue;
         if (typeof item.content !== "string" || !item.content.trim()) continue;
-        clean.push({ role: item.role, content: item.content.slice(0, 4000) });
+        var kept = { role: item.role, content: item.content.slice(0, 4000) };
+        if (typeof item.image === "string" && /^https:\/\/coastal-calm\.com\/images\//.test(item.image)) kept.image = item.image;
+        clean.push(kept);
       }
       var sessionId = typeof parsed.sessionId === "string" ? parsed.sessionId : newId();
       if (!/^[A-Za-z0-9_-]{1,64}$/.test(sessionId)) sessionId = newId();
@@ -239,6 +241,22 @@
       var bubble = document.createElement("div");
       bubble.className = "cc-chat-bubble";
       appendRichText(bubble, message.content);
+      if (message.image && /^https:\/\/coastal-calm\.com\/images\//.test(message.image)) {
+        var link = document.createElement("a");
+        link.href = message.image;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        var img = document.createElement("img");
+        img.src = message.image;
+        img.alt = "December Opening Special rates card";
+        img.loading = "lazy";
+        img.style.display = "block";
+        img.style.maxWidth = "100%";
+        img.style.marginTop = "8px";
+        img.style.borderRadius = "8px";
+        link.appendChild(img);
+        bubble.appendChild(link);
+      }
       row.appendChild(bubble);
       log.appendChild(row);
     });
@@ -260,8 +278,10 @@
     if (open) input.focus();
   }
 
-  function pushMessage(role, content) {
-    state.messages.push({ role: role, content: content });
+  function pushMessage(role, content, imageUrl) {
+    var entry = { role: role, content: content };
+    if (imageUrl && /^https:\/\/coastal-calm\.com\/images\//.test(imageUrl)) entry.image = imageUrl;
+    state.messages.push(entry);
     if (state.messages.length > 24) state.messages = state.messages.slice(-24);
     saveState(state);
     render();
@@ -299,7 +319,8 @@
         data = null;
       }
       if (data && typeof data.reply === "string" && data.reply.trim()) {
-        pushMessage("assistant", data.reply.trim());
+        var imageUrl = data.image && typeof data.image.url === "string" ? data.image.url : "";
+        pushMessage("assistant", data.reply.trim(), imageUrl);
       } else {
         pushMessage("assistant", FALLBACK);
       }
