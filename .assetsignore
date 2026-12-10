@@ -27,3 +27,4 @@ package.json
 package-lock.json
 tsconfig.json
 .dev.vars.example
+wrangler.jsonc
