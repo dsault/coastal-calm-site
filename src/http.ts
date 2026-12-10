@@ -6,7 +6,7 @@ export interface ChatMessage {
 }
 
 export type ParseResult =
-  | { ok: true; messages: ChatMessage[]; sessionId?: string }
+  | { ok: true; messages: ChatMessage[]; sessionId?: string; page?: string }
   | { ok: false; status: number; error: string; reply: string };
 
 export const LIMITS = {
@@ -139,7 +139,8 @@ export function parseChatPayload(body: unknown): ParseResult {
     sessionId = record.sessionId;
   }
 
-  return { ok: true, messages, sessionId };
+  const page = typeof record.page === "string" ? record.page.slice(0, 500) : undefined;
+  return { ok: true, messages, sessionId, page };
 }
 
 function invalid(reply: string): ParseResult {

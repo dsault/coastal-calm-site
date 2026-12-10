@@ -65,13 +65,16 @@ describe("job seekers and resumes", () => {
         },
       ],
     });
-    assert.deepEqual(inbound, [{ senderId: "U1", text: ATTACHMENT_MARKER, channel: "instagram", attachmentOnly: true }]);
+    assert.deepEqual(inbound, [
+      { senderId: "U1", text: ATTACHMENT_MARKER, channel: "instagram", attachmentOnly: true, attachments: [{ type: "file", url: "https://x/r.pdf" }] },
+    ]);
   });
 
   it("replies to an attachment-only Messenger message with the resume email instruction", async () => {
     const sent: string[] = [];
     const fetchImpl: typeof fetch = async (_input, init) => {
-      sent.push(String(init?.body ?? ""));
+      const url = typeof _input === "string" ? _input : _input instanceof URL ? _input.toString() : _input.url;
+      if (url.includes("/me/messages")) sent.push(String(init?.body ?? ""));
       return new Response("ok", { status: 200 });
     };
     const raw = JSON.stringify({

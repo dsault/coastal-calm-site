@@ -1,3 +1,5 @@
+import { logExchange } from "./chatlog.ts";
+import { forwardAttachments, senderName, type InboundAttachment } from "./forward.ts";
 import { isConfiguredSecret } from "./http.ts";
 import { ATTACHMENT_MARKER } from "./handoff.ts";
 import { DECEMBER_CARD_URL, MESSENGER_TEXT_LIMIT, asksAboutDecemberRates, isDecemberSpecialActive } from "./knowledge.ts";
@@ -12,6 +14,8 @@ export interface InboundText {
   channel: "page" | "instagram";
   /** Set when the guest sent a file or image with no text. */
   attachmentOnly?: boolean;
+  /** Files or photos that came with the message (stickers are not included). */
+  attachments?: InboundAttachment[];
 }
 
 export function timingSafeEqual(a: string, b: string): boolean {
@@ -92,6 +96,24 @@ export function hasFileOrImageAttachment(message: unknown): boolean {
   });
 }
 
+/** Files and photos in a message, with their download links. Stickers are skipped. */
+export function readAttachments(message: unknown): InboundAttachment[] {
+  if (!message || typeof message !== "object") return [];
+  const attachments = (message as { attachments?: unknown }).attachments;
+  if (!Array.isArray(attachments)) return [];
+  const out: InboundAttachment[] = [];
+  for (const attachment of attachments) {
+    if (!attachment || typeof attachment !== "object") continue;
+    const type = (attachment as { type?: unknown }).type;
+    if (type !== "file" && type !== "image") continue;
+    const payload = (attachment as { payload?: unknown }).payload;
+    const record = payload && typeof payload === "object" ? (payload as { sticker_id?: unknown; url?: unknown }) : {};
+    if (record.sticker_id !== undefined && record.sticker_id !== null) continue;
+    out.push({ type, url: typeof record.url === "string" ? record.url : "" });
+  }
+  return out;
+}
+
 export function collectInboundTexts(payload: unknown): InboundText[] {
   if (!payload || typeof payload !== "object") return [];
   const object = (payload as { object?: unknown }).object;
@@ -110,11 +132,13 @@ export function collectInboundTexts(payload: unknown): InboundText[] {
       const record = event as { sender: { id: string }; message: { text?: unknown } };
       const rawText = typeof record.message.text === "string" ? record.message.text.trim() : "";
       const attachmentOnly = !rawText && hasFileOrImageAttachment(record.message);
+      const files = readAttachments(record.message);
       inbound.push({
         senderId: record.sender.id,
         text: attachmentOnly ? ATTACHMENT_MARKER : rawText,
         channel,
         ...(attachmentOnly ? { attachmentOnly: true } : {}),
+        ...(files.length ? { attachments: files } : {}),
       });
     }
   }
@@ -205,22 +229,57 @@ export async function sendMessengerImage(
   }
 }
 
-export async function deliverInbound(env: Env, inbound: InboundText[], fetchImpl: typeof fetch): Promise<void> {
-  if (!isConfiguredSecret(env.META_PAGE_ACCESS_TOKEN)) {
-    console.error("messenger reply skipped: META_PAGE_ACCESS_TOKEN missing");
-    return;
-  }
-  const token = env.META_PAGE_ACCESS_TOKEN.trim();
+export async function deliverInbound(
+  env: Env,
+  inbound: InboundText[],
+  fetchImpl: typeof fetch,
+  now: () => Date = () => new Date(),
+): Promise<void> {
+  const canReply = isConfiguredSecret(env.META_PAGE_ACCESS_TOKEN);
+  if (!canReply) console.error("messenger reply skipped: META_PAGE_ACCESS_TOKEN missing");
+  const token = canReply ? (env.META_PAGE_ACCESS_TOKEN as string).trim() : "";
   for (const item of inbound) {
-    try {
-      const result = await createGuestReply(env, [{ role: "user", content: item.text }], { fetchImpl });
-      const parts = splitMessengerText(result.reply);
-      await sendMessengerTexts(token, item, parts, fetchImpl);
-      if (!item.attachmentOnly && isDecemberSpecialActive() && asksAboutDecemberRates(item.text)) {
-        await sendMessengerImage(token, item, DECEMBER_CARD_URL, fetchImpl);
+    const at = now();
+    const channel = item.channel === "instagram" ? "instagram" : "messenger";
+    const conversationId = `${channel}:${item.senderId}`;
+    let reply = "";
+    if (canReply) {
+      try {
+        const result = await createGuestReply(env, [{ role: "user", content: item.text }], { fetchImpl });
+        reply = result.reply;
+        const parts = splitMessengerText(result.reply);
+        await sendMessengerTexts(token, item, parts, fetchImpl);
+        if (!item.attachmentOnly && isDecemberSpecialActive() && asksAboutDecemberRates(item.text)) {
+          await sendMessengerImage(token, item, DECEMBER_CARD_URL, fetchImpl);
+        }
+      } catch (error) {
+        console.error("messenger reply failed", error instanceof Error ? error.message : "error");
       }
-    } catch (error) {
-      console.error("messenger reply failed", error instanceof Error ? error.message : "error");
+    }
+    const files = item.attachments ?? [];
+    let name: string | undefined;
+    if (env.DB || files.length) name = await senderName(env, { channel: item.channel, senderId: item.senderId }, fetchImpl);
+    if (reply || files.length) {
+      await logExchange(env.DB, {
+        conversationId,
+        channel,
+        participant: item.senderId,
+        displayName: name,
+        userText: item.attachmentOnly ? "(file or photo, no text)" : item.text,
+        userAttachments: files.map((file) => ({ type: file.type })),
+        botReply: reply || "(no reply sent)",
+        at,
+      });
+    }
+    if (files.length) {
+      const result = await forwardAttachments(
+        env,
+        { channel: item.channel, senderId: item.senderId, text: item.attachmentOnly ? "" : item.text, attachments: files, at },
+        fetchImpl,
+        name,
+        env.DB ? `https://coastal-calm.com/admin/chats/view?id=${encodeURIComponent(conversationId)}` : undefined,
+      );
+      if (!result.sent) console.error("attachment not emailed", result.reason ?? "unknown");
     }
   }
 }
@@ -260,7 +319,7 @@ export async function handleMessenger(request: Request, env: Env, ctx?: WaitUnti
 
   const inbound = collectInboundTexts(payload);
   const fetchImpl = deps?.fetchImpl ?? fetch;
-  const work = deliverInbound(env, inbound, fetchImpl);
+  const work = deliverInbound(env, inbound, fetchImpl, deps?.now);
   if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(work);
   else await work;
 

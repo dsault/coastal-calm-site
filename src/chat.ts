@@ -8,11 +8,12 @@ import {
   tooManyMessage,
   corsHeaders,
 } from "./http.ts";
+import { logExchange, sanitizePageUrl } from "./chatlog.ts";
 import { DECEMBER_CARD_URL, asksAboutDecemberRates, isDecemberSpecialActive } from "./knowledge.ts";
 import { createGuestReply } from "./reply.ts";
-import type { Env, FetchDeps } from "./types.ts";
+import type { Env, FetchDeps, WaitUntilCtx } from "./types.ts";
 
-export async function handleChat(request: Request, env: Env, deps?: FetchDeps): Promise<Response> {
+export async function handleChat(request: Request, env: Env, deps?: FetchDeps, ctx?: WaitUntilCtx): Promise<Response> {
   const origin = request.headers.get("Origin");
   if (origin && !isAllowedOrigin(origin)) {
     return new Response(JSON.stringify({ error: "origin_not_allowed" }), {
@@ -72,6 +73,20 @@ export async function handleChat(request: Request, env: Env, deps?: FetchDeps): 
     asksAboutDecemberRates(lastUser)
   ) {
     payload.image = { url: DECEMBER_CARD_URL, alt: "December Opening Special rates card" };
+  }
+
+  if (env.DB) {
+    const at = deps?.now ? deps.now() : new Date();
+    const saved = logExchange(env.DB, {
+      conversationId: `web:${parsed.sessionId ?? crypto.randomUUID()}`,
+      channel: "web",
+      pageUrl: sanitizePageUrl(parsed.page) ?? sanitizePageUrl(request.headers.get("Referer")),
+      userText: lastUser,
+      botReply: result.reply,
+      at,
+    });
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(saved);
+    else await saved;
   }
 
   if (result.source === "unconfigured") {
