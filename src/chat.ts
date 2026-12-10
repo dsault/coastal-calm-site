@@ -8,6 +8,7 @@ import {
   tooManyMessage,
   corsHeaders,
 } from "./http.ts";
+import { DECEMBER_CARD_URL, asksAboutDecemberRates, isDecemberSpecialActive } from "./knowledge.ts";
 import { createGuestReply } from "./reply.ts";
 import type { Env, FetchDeps } from "./types.ts";
 
@@ -64,6 +65,14 @@ export async function handleChat(request: Request, env: Env, deps?: FetchDeps): 
     handoff: result.handoff,
   };
   if (parsed.sessionId) payload.sessionId = parsed.sessionId;
+  const lastUser = [...parsed.messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  if (
+    (result.source === "model" || result.source === "script") &&
+    isDecemberSpecialActive() &&
+    asksAboutDecemberRates(lastUser)
+  ) {
+    payload.image = { url: DECEMBER_CARD_URL, alt: "December Opening Special rates card" };
+  }
 
   if (result.source === "unconfigured") {
     return jsonResponse(503, { error: "not_configured", ...payload }, request);

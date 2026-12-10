@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { describe, it } from "node:test";
 import { PHONE, EMAIL } from "../src/knowledge.ts";
+import { ATTACHMENT_MARKER } from "../src/handoff.ts";
 import {
   collectInboundTexts,
   computeHubSignature,
@@ -125,7 +126,10 @@ describe("echo and receipt filtering", () => {
       ],
     };
     const inbound = collectInboundTexts(payload);
-    assert.deepEqual(inbound, [{ senderId: "USER", text: "What time is the ferry?", channel: "page" }]);
+    assert.deepEqual(inbound, [
+      { senderId: "USER", text: ATTACHMENT_MARKER, channel: "page", attachmentOnly: true },
+      { senderId: "USER", text: "What time is the ferry?", channel: "page" },
+    ]);
     assert.deepEqual(collectInboundTexts({ object: "whatsapp", entry: [] }), []);
   });
 

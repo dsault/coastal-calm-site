@@ -166,7 +166,7 @@ const T = {
     bedChildrenTotal: (ages: number[], per: number, nights: number) => `Extra ${plural(ages.length, "bed", "beds")} for ${plural(ages.length, "child", "children")} (${plural(ages.length, "age", "ages")} ${ages.join(", ")}): ${ages.length} x ${formatPeso(per)} x ${nights} ${plural(nights, "night", "nights")} = ${formatPeso(ages.length * per * nights)}`,
     totalPA: "Total, Plan Ahead (non-refundable)",
     totalFX: "Total, Flexible (free cancellation until 3:00 PM, three days before check-in)",
-    notIncluded: "Not included: breakfast (₱250 per person per night), extra pillow (₱50 per night), port transfers. The Senior and PWD discount does not stack with Plan Ahead.",
+    notIncluded: "Not included: breakfast (₱250 per person per night when booked in advance with the room), extra pillow (₱50 per night), port transfers. The Senior and PWD discount does not stack with Plan Ahead.",
     assumedDate: (d: string) => `No check-in date was given, so I used today (${d}) to pick the rate. Send your check-in date for the exact total.`,
     peakNote: "Some of these nights are peak dates, which have a 2-night minimum.",
     longNote: "For dates after 31 March 2027 these are regular rates. The live price shows on the booking page.",
@@ -206,7 +206,7 @@ const T = {
     bedChildrenTotal: (ages: number[], per: number, nights: number) => `Extra bed para sa bata (edad ${ages.join(", ")}): ${ages.length} x ${formatPeso(per)} x ${nights} ka gabii = ${formatPeso(ages.length * per * nights)}`,
     totalPA: "Total, Plan Ahead (non-refundable)",
     totalFX: "Total, Flexible (libre ang pag-cancel hangtod 3:00 PM, tulo ka adlaw sa wala pa ang check-in)",
-    notIncluded: "Dili apil: breakfast (₱250 kada tawo kada gabii), extra nga unlan (₱50 kada gabii), port transfer. Ang Senior ug PWD discount dili mag-stack sa Plan Ahead.",
+    notIncluded: "Dili apil: breakfast (₱250 kada tawo kada gabii kon i-book daan uban sa kwarto), extra nga unlan (₱50 kada gabii), port transfer. Ang Senior ug PWD discount dili mag-stack sa Plan Ahead.",
     assumedDate: (d: string) => `Wala ka maghatag ug check-in nga petsa, busa gigamit nako ang karon (${d}) sa pagpili sa rate. Ipadala ang imong check-in nga petsa para sa eksaktong total.`,
     peakNote: "Ang pipila niini nga gabii kay peak dates, nga naay 2-ka-gabii nga minimum.",
     longNote: "Alang sa mga petsa human sa 31 Marso 2027 kini kay regular nga rate. Makita ang live nga presyo sa booking page.",
@@ -250,6 +250,7 @@ interface Breakdown {
   lines: string[];
   hasPeak: boolean;
   afterMarch: boolean;
+  hasDecember: boolean;
 }
 
 function buildBreakdown(room: RoomType, nights: number, checkIn: string, e: Extras, lang: Lang, ages: number[], adults: number): Breakdown {
@@ -259,6 +260,7 @@ function buildBreakdown(room: RoomType, nights: number, checkIn: string, e: Extr
   let fxSum = 0;
   let hasPeak = false;
   let afterMarch = false;
+  let hasDecember = false;
   for (let i = 0; i < nights; i++) {
     const night = addDays(checkIn, i);
     const w = rateWindowForNight(room, night);
@@ -268,6 +270,7 @@ function buildBreakdown(room: RoomType, nights: number, checkIn: string, e: Extr
     const cur = perWindow.get(w) ?? { n: 0, pa: r.planAhead, fx: r.flexible };
     cur.n += 1;
     perWindow.set(w, cur);
+    if (w === "december" && night >= "2026-12-01") hasDecember = true;
     if (inRanges(night, PEAK_RANGES)) hasPeak = true;
     if (night > "2027-03-31") afterMarch = true;
   }
@@ -296,7 +299,7 @@ function buildBreakdown(room: RoomType, nights: number, checkIn: string, e: Extr
   const fx = fxSum + extrasTotal;
   lines.push(`${t.totalPA}: ${formatPeso(pa)}`);
   lines.push(`${t.totalFX}: ${formatPeso(fx)}`);
-  return { planAheadTotal: pa, flexibleTotal: fx, lines, hasPeak, afterMarch };
+  return { planAheadTotal: pa, flexibleTotal: fx, lines, hasPeak, afterMarch, hasDecember };
 }
 
 export function quoteStay(input: StayInput, today: string = manilaToday()): StayQuote {
@@ -392,6 +395,13 @@ export function quoteStay(input: StayInput, today: string = manilaToday()): Stay
   const notes: string[] = [];
   if (b.hasPeak) notes.push(t.peakNote);
   if (b.afterMarch) notes.push(t.longNote);
+  if (b.hasDecember && today <= "2026-12-31") {
+    notes.push(
+      lang === "ceb"
+        ? "December 2026 Opening Special: ang non-refundable nga rate kinahanglan i-book ug bayran sa tibuok labing menos 3 ka adlaw daan. Ang Flexible kay standard cancellation terms. Ang breakfast kay ₱250 kada tawo kada gabii kon i-book daan uban sa kwarto."
+        : "December 2026 Opening Special: the non-refundable rate must be booked and paid in full at least 3 days in advance. The Flexible rate follows standard cancellation terms. Breakfast is ₱250 per person per night when booked in advance with the room.",
+    );
+  }
   lines.push("", t.notIncluded, ...notes);
   return { status: "ok", text: lines.join("\n") + dateNote, planAheadTotal: b.planAheadTotal, flexibleTotal: b.flexibleTotal, extrasPerNight: e.perNight };
 }

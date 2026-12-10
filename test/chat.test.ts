@@ -131,7 +131,7 @@ describe("chat payload handling", () => {
     const data = await res.json();
     assert.equal(res.status, 200);
     assert.equal(data.handoff, true);
-    assert.match(data.reply, /payment methods/i);
+    assert.match(data.reply, /bank transfer QR code/i);
     assert.match(data.reply, new RegExp(PHONE.replace("+", "\\+")));
     assert.equal(/gcash/i.test(data.reply), false);
     assert.equal(calls, 0);

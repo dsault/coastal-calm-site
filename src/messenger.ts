@@ -1,5 +1,6 @@
 import { isConfiguredSecret } from "./http.ts";
-import { MESSENGER_TEXT_LIMIT } from "./knowledge.ts";
+import { ATTACHMENT_MARKER } from "./handoff.ts";
+import { DECEMBER_CARD_URL, MESSENGER_TEXT_LIMIT, asksAboutDecemberRates, isDecemberSpecialActive } from "./knowledge.ts";
 import { createGuestReply } from "./reply.ts";
 import type { Env, FetchDeps, WaitUntilCtx } from "./types.ts";
 
@@ -9,6 +10,8 @@ export interface InboundText {
   senderId: string;
   text: string;
   channel: "page" | "instagram";
+  /** Set when the guest sent a file or image with no text. */
+  attachmentOnly?: boolean;
 }
 
 export function timingSafeEqual(a: string, b: string): boolean {
@@ -63,13 +66,30 @@ export function shouldIgnoreMessagingEvent(event: unknown, entryId?: string): bo
   if (!message || typeof message !== "object") return true;
   const msg = message as Record<string, unknown>;
   if (msg.is_echo === true || msg.is_echo === 1 || msg.is_echo === "true") return true;
-  if (typeof msg.text !== "string" || !msg.text.trim()) return true;
+  const hasText = typeof msg.text === "string" && Boolean(msg.text.trim());
+  if (!hasText && !hasFileOrImageAttachment(msg)) return true;
   const sender = record.sender;
   if (!sender || typeof sender !== "object") return true;
   const senderId = (sender as { id?: unknown }).id;
   if (typeof senderId !== "string" || !senderId.trim()) return true;
   if (entryId && senderId === entryId) return true;
   return false;
+}
+
+/** True when the message carries a file or image attachment (stickers and reactions are not counted). */
+export function hasFileOrImageAttachment(message: unknown): boolean {
+  if (!message || typeof message !== "object") return false;
+  const attachments = (message as { attachments?: unknown }).attachments;
+  if (!Array.isArray(attachments)) return false;
+  return attachments.some((attachment) => {
+    if (!attachment || typeof attachment !== "object") return false;
+    const type = (attachment as { type?: unknown }).type;
+    if (type === "file") return true;
+    if (type !== "image") return false;
+    const payload = (attachment as { payload?: unknown }).payload;
+    const sticker = payload && typeof payload === "object" ? (payload as { sticker_id?: unknown }).sticker_id : undefined;
+    return sticker === undefined || sticker === null;
+  });
 }
 
 export function collectInboundTexts(payload: unknown): InboundText[] {
@@ -87,11 +107,14 @@ export function collectInboundTexts(payload: unknown): InboundText[] {
     if (!Array.isArray(messaging)) continue;
     for (const event of messaging) {
       if (shouldIgnoreMessagingEvent(event, entryId)) continue;
-      const record = event as { sender: { id: string }; message: { text: string } };
+      const record = event as { sender: { id: string }; message: { text?: unknown } };
+      const rawText = typeof record.message.text === "string" ? record.message.text.trim() : "";
+      const attachmentOnly = !rawText && hasFileOrImageAttachment(record.message);
       inbound.push({
         senderId: record.sender.id,
-        text: record.message.text.trim(),
+        text: attachmentOnly ? ATTACHMENT_MARKER : rawText,
         channel,
+        ...(attachmentOnly ? { attachmentOnly: true } : {}),
       });
     }
   }
@@ -155,6 +178,33 @@ export async function sendMessengerTexts(
   }
 }
 
+/** Sends one image attachment by public URL. A failure is logged and does not block the text reply already sent. */
+export async function sendMessengerImage(
+  token: string,
+  inbound: InboundText,
+  imageUrl: string,
+  fetchImpl: typeof fetch,
+): Promise<void> {
+  const message: Record<string, unknown> = {
+    recipient: { id: inbound.senderId },
+    message: { attachment: { type: "image", payload: { url: imageUrl, is_reusable: true } } },
+  };
+  if (inbound.channel === "page") message.messaging_type = "RESPONSE";
+  try {
+    const res = await fetchImpl(GRAPH_MESSAGES_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(message),
+    });
+    if (!res.ok) console.error("graph image send failed", res.status);
+  } catch (error) {
+    console.error("graph image send failed", error instanceof Error ? error.message : "error");
+  }
+}
+
 export async function deliverInbound(env: Env, inbound: InboundText[], fetchImpl: typeof fetch): Promise<void> {
   if (!isConfiguredSecret(env.META_PAGE_ACCESS_TOKEN)) {
     console.error("messenger reply skipped: META_PAGE_ACCESS_TOKEN missing");
@@ -166,6 +216,9 @@ export async function deliverInbound(env: Env, inbound: InboundText[], fetchImpl
       const result = await createGuestReply(env, [{ role: "user", content: item.text }], { fetchImpl });
       const parts = splitMessengerText(result.reply);
       await sendMessengerTexts(token, item, parts, fetchImpl);
+      if (!item.attachmentOnly && isDecemberSpecialActive() && asksAboutDecemberRates(item.text)) {
+        await sendMessengerImage(token, item, DECEMBER_CARD_URL, fetchImpl);
+      }
     } catch (error) {
       console.error("messenger reply failed", error instanceof Error ? error.message : "error");
     }
