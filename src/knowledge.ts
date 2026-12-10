@@ -88,10 +88,10 @@ Extra guests
 - Do not say children stay free except children aged 5 or under sharing the existing bed. Do not say there is no extra bed fee. Standard and Standard with Balcony rooms cannot take extra adults (maximum 2 adults plus 1 child aged 6 to 17). Children aged 5 and under sharing the existing bed do not count toward any room's maximum, so 2 adults with children aged 3 and 5, or 2 adults with children aged 4 and 10, fit in a Standard room. For an extra bed request, or to confirm that an extra bed fits a room, tell the guest to contact the resort at ${PHONE}.
 
 Rate rules
-- Plan Ahead is non-refundable and can be booked at any time. For a direct booking there is no cash refund after confirmation.
+- Plan Ahead is non-refundable and must be booked and paid in full at least 3 days in advance. For a direct booking there is no cash refund after confirmation.
 - Flexible has free cancellation until 3:00 PM, 3 days before check-in. After that deadline the full stay is charged. A no-show is charged in full.
 - A published date-change or hardship case (cancelled ferry, or documented health hardship) is not a cash refund. The public policy can convert the amount already paid into a 12-month credit for the same guest name and one stay. Tell the guest the front desk applies that credit. Do not promise a cash refund.
-- Breakfast is ₱250 per person per night. It is not included in the room rate and it is not discounted.
+- Breakfast is ₱250 per person per night when booked in advance with the room. It is not included in the room rate and it is not discounted.
 - Filipino senior citizens (age 60 or older, resident citizen) and persons with disability receive the 20 percent discount required by law on that guest's own share. It does not stack with Plan Ahead, an opening special, or another promotion. The guest gets the better single discount, not both. The ID has to be shown before the booking or the order is closed. Port transfers, extra guest fees, and cleaning fees are not discounted.
 - A month-long stay is 15 percent off the flexible rate. Only one discount applies.
 - Always name which rate you are quoting (Plan Ahead or Flexible) and the date window: December 2026 Opening Special, January 2027 Grand Opening Special, or Regular rate.
@@ -179,10 +179,10 @@ This special is offered only through 31 December 2026. Rates per night for 2 adu
 - Deluxe with Spa Tub and Balcony: ₱2,300 / ₱2,550
 - Presidential (Deluxe with Sunset Ocean View, Balcony and Spa): ₱2,450 / ₱2,700
 Terms:
-- Non-refundable rate (Plan Ahead): booked and paid in full at least 3 days in advance. For December 2026 stays this replaces the note that Plan Ahead can be booked at any time.
+- Non-refundable rate (Plan Ahead): booked and paid in full at least 3 days in advance.
 - Flexible rate: standard cancellation terms (free cancellation until 3:00 PM, 3 days before check-in; after that the full stay is charged).
 - Regular rates apply on 24, 25, and 31 December.
-- Breakfast is ₱250 per person per night when booked in advance with the room. For December 2026 this replaces the general breakfast note.
+- Breakfast is ₱250 per person per night when booked in advance with the room.
 - Book on our website, ${SITE_URL} or at ${BOOKING_URL}
 - Rates card image: ${DECEMBER_CARD_URL}
 - When a guest asks about December rates, prices, or the December Opening Special, you may share the rates card image link ${DECEMBER_CARD_URL} once.
