@@ -11,11 +11,24 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     // API routes run in the Worker. Every other path is still served as a static asset.
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/admin/*"]
   },
   "vars": {
-    "XAI_MODEL": "grok-4.20-0309-non-reasoning"
+    "XAI_MODEL": "grok-4.20-0309-non-reasoning",
+    "ATTACHMENT_EMAIL_TO": "info@coastal-calm.com,dsault@woodstone.ca",
+    "ATTACHMENT_EMAIL_FROM": "chatbot@coastal-calm.com"
   },
+  // Chat history (website, Messenger, Instagram). Free plan. Schema: migrations/0001_chat_history.sql
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "coastal-calm-chats",
+      "database_id": "4d9bc218-107e-4944-9ddf-239ef5e46c0f",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Emails a guest's Messenger or Instagram file or photo to the resort. Free for verified destination addresses.
+  "send_email": [{ "name": "EMAIL" }],
   "compatibility_flags": [
     "nodejs_compat"
   ]

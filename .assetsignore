@@ -20,6 +20,8 @@ src
 src/**
 test
 test/**
+migrations
+migrations/**
 CHATBOT_SETUP.md
 package.json
 package-lock.json

@@ -153,3 +153,27 @@ Those replies are scripted in the Worker so the model cannot invent a time, a fe
 - The bot replies to its own messages: the event should have been ignored. Confirm the payload includes `message.is_echo` or that the sender id is the Page id. New code drops both.
 - A guest gets no Instagram reply: the Page token was issued before Instagram was linked, or the app is still in development and the sender is not a tester.
 - CORS error in the browser: the page origin is not `https://coastal-calm.com`, `https://www.coastal-calm.com`, or local http. The widget calls `/api/chat` on the same host, so a normal visit to the resort site sends an allowed origin.
+
+## 9. Chat history and the private viewer (Cloudflare D1, free plan)
+
+Every website chat exchange, and every Messenger and Instagram exchange, is saved in the D1 database `coastal-calm-chats` (binding `DB`). It stores the conversation id, channel, timestamps, the guest message, the bot reply, the page path on the website, and for Messenger and Instagram the sender id and profile name. It never stores IP addresses. Saving never blocks a reply: if D1 is down the guest still gets an answer.
+
+Set up once:
+
+```
+npx wrangler d1 create coastal-calm-chats      # already done, id is in wrangler.jsonc
+npx wrangler d1 migrations apply coastal-calm-chats --remote
+npx wrangler secret put ADMIN_PASSWORD         # at least 12 characters
+```
+
+Read the chats at `https://coastal-calm.com/admin/chats`. The browser asks for a password (any user name, the password is `ADMIN_PASSWORD`). The list is newest first with Manila dates, a date picker, and a channel filter. Tap a row to read the full conversation. Times are Asia/Manila. Until `ADMIN_PASSWORD` is set the page answers 503. Search engines are told not to index it.
+
+D1 on the Workers Free plan allows 5 GB of storage, 5 million rows read per day and 100,000 rows written per day, which is far above what this chat uses. Nothing here needs a paid plan.
+
+## 10. Emailing Messenger and Instagram files
+
+When a guest sends a file or photo (not a sticker) on Messenger or Instagram, the Worker downloads it (up to 8 MB per file, 15 MB in total) and emails it with the sender name, channel and Manila time, using the `EMAIL` send binding. The guest still gets the neutral reply from the bot.
+
+Recipients come from `ATTACHMENT_EMAIL_TO` (comma separated, tried in order, first success wins). The sender is `ATTACHMENT_EMAIL_FROM`.
+
+Free plan rules (Cloudflare Email Service): on Workers Free a Worker can send only to verified destination addresses in the account. `info@coastal-calm.com` is a routing address, not a destination address, so the send may be refused with `E_RECIPIENT_PLAN_RESTRICTED`. That is why the real inbox that `info@` forwards to is listed second. It must be a verified destination address under Email Routing, Destination addresses. The sender domain must also be onboarded under Email Service, Email Sending (Cloudflare adds records on the `cf-bounce` subdomain only, the root MX records are not touched). Until both are done the email fails, the failure is logged in the Worker logs as `attachment email failed`, and the guest reply and the chat history still work.
