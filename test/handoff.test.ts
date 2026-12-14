@@ -181,8 +181,10 @@ describe("human handoff", () => {
   });
 
   it("quotes the child and extra bed policy exactly", () => {
-    // Since 14 December 2026 the bots use the new child pricing. The public pages are updated separately,
-    // so they are no longer required to match the bot policy word for word.
+    const pages = ["policies.html", "rooms.html", "index.html", "terms.html", "privacy.html", "booking.html"];
+    for (const page of pages) {
+      assert.ok(readFileSync(page, "utf8").includes(CHILD_BED_POLICY), page);
+    }
     assert.ok(RESORT_KNOWLEDGE.includes(CHILD_BED_POLICY));
     assert.ok(buildSystemPrompt().includes(CHILD_BED_POLICY));
     const site = ["policies.html", "rooms.html", "index.html", "terms.html", "privacy.html", "booking.html", "src/knowledge.ts"]
@@ -215,7 +217,8 @@ describe("human handoff", () => {
     assert.ok(policies.includes("Early check-in: up to 2 hours before 3:00 PM (from 1:00 PM) is free."));
     assert.ok(policies.includes("Late check-out: up to 1 hour after 11:00 AM (until 12:00 PM) is free."));
     assert.ok(policies.includes("Each extra adult beyond the base occupancy of 2 adults: ₱500 per night"));
-    assert.ok(policies.includes("Extra bed for each child up to 17 years old who needs one: ₱300 per night."));
+    assert.ok(policies.includes("Any child who needs a bed: ₱300 extra per night."));
+    assert.ok(policies.includes("Children up to 17 years old who share the bed with their parents: free."));
     for (const page of ["policies.html", "terms.html", "index.html"]) {
       assert.ok(readFileSync(page, "utf8").includes("maximum of 5 guests in total"), page);
     }
