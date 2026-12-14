@@ -17,6 +17,12 @@ export const STAY_TOOL = {
         adults: { type: "integer", description: "Number of adults, age 18 and over." },
         children_count: { type: "integer", description: "Number of children (age 17 and under) when the guest says how many." },
         children_ages: { type: "array", items: { type: "integer" }, description: "Age of each child, in years. Omit if the guest did not give ages." },
+        children_needing_bed: {
+          type: "integer",
+          description:
+            "How many of the children need their own bed (an extra bed, a separate bed, or a sofa bed). 0 when the guest says the children share the bed with the parents. Omit when the guest does not say whether the children share the bed or need a bed.",
+        },
+        children_needing_bed_ages: { type: "array", items: { type: "integer" }, description: "Ages of the children who need their own bed, only when the guest says which children need a bed." },
         room_type: { type: "string", enum: ROOM_NAMES, description: "Exact room type. Omit if the guest has not chosen one." },
         nights: { type: "integer", description: "Number of nights. Omit if not stated." },
         check_in_date: { type: "string", description: "Check-in date as YYYY-MM-DD. Omit if not stated." },
@@ -44,6 +50,9 @@ export function stayInputFromArgs(raw: unknown): StayInput {
     if (typeof v === "string" && /^\d+$/.test(v.trim())) return Number(v.trim());
     return undefined;
   };
+  const bedAges = Array.isArray(args.children_needing_bed_ages)
+    ? (args.children_needing_bed_ages.map(num).filter((n): n is number => n !== undefined) as number[])
+    : undefined;
   const ages = Array.isArray(args.children_ages)
     ? (args.children_ages.map(num).filter((n): n is number => n !== undefined) as number[])
     : undefined;
@@ -51,6 +60,8 @@ export function stayInputFromArgs(raw: unknown): StayInput {
     adults: num(args.adults),
     childrenCount: num(args.children_count),
     childrenAges: ages && ages.length > 0 ? ages : undefined,
+    childrenNeedingBed: num(args.children_needing_bed) ?? (bedAges && bedAges.length > 0 ? bedAges.length : undefined),
+    childrenNeedingBedAges: bedAges && bedAges.length > 0 ? bedAges : undefined,
     roomType: typeof args.room_type === "string" ? args.room_type : undefined,
     nights: num(args.nights),
     checkInDate: typeof args.check_in_date === "string" ? args.check_in_date : undefined,
@@ -62,6 +73,30 @@ export function resolveModel(env: Env): string {
   const raw = env.XAI_MODEL?.trim() || DEFAULT_MODEL;
   if (!/^[A-Za-z0-9._:-]{1,64}$/.test(raw)) return DEFAULT_MODEL;
   return raw;
+}
+
+// Words that show the guest said whether children share the bed or need their own bed.
+export const BED_HINT =
+  /\b(shar(e|es|ing|ed)|same bed|together|with (us|me|parents|mom|dad)|own beds?|separate beds?|extra beds?|another bed|different beds?|sofa bed|needs? (a |an |the |his |her |their |its |own )*bed|need beds|beds? for|mag-?share|magkauban|kauban|kaugalingon|lain nga kama|bulag)\b/i;
+
+const SHARE_HINT = /\b(shar(e|es|ing|ed)|same bed|mag-?share|magkauban)\b/i;
+const NEED_BED_HINT =
+  /\b(own beds?|separate beds?|extra beds?|another bed|different beds?|sofa bed|needs? (a |an |the |his |her |their |its |own )*bed|need beds|beds? for|kaugalingon\w* kama|lain nga kama|bulag)\b/i;
+
+/** 0 when the guest says the children share the bed, 1 or more when a child needs a bed, undefined when unclear. */
+export function inferChildrenNeedingBed(text: string): number | undefined {
+  const needs = NEED_BED_HINT.test(text);
+  const shares = SHARE_HINT.test(text);
+  if (needs && !shares) {
+    const count = text.match(/\b(\d+|two|three)\s+(kids|children|child)\b[^.?!]{0,40}\b(need|own|separate|extra)\b/i);
+    if (count) {
+      const words: Record<string, number> = { two: 2, three: 3 };
+      return words[count[1].toLowerCase()] ?? Number(count[1]);
+    }
+    return 1;
+  }
+  if (shares && !needs) return 0;
+  return undefined;
 }
 
 const DATE_HINT =
@@ -117,6 +152,14 @@ export async function completeWithXaiDetailed(
     const quotes = calls.slice(0, 3).map((raw) => {
       const input = stayInputFromArgs(raw);
       if (!dated) input.checkInDate = undefined;
+      // Never accept a bed need the guest did not state. When unstated, the calculator assumes sharing (free) and says so.
+      if (!BED_HINT.test(guestText)) {
+        input.childrenNeedingBed = undefined;
+        input.childrenNeedingBedAges = undefined;
+      } else if (input.childrenNeedingBed === undefined) {
+        // The guest talked about beds but the model did not say how many children need one. Read it from the guest's words.
+        input.childrenNeedingBed = inferChildrenNeedingBed(guestText);
+      }
       return quoteStay(input, today);
     });
     const text = quotes.map((q) => q.text).join("\n\n");
