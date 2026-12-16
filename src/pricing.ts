@@ -1,7 +1,7 @@
 // Deterministic stay-total calculator. All guest-facing totals come from this file, never from model arithmetic.
 
 export type Lang = "en" | "ceb";
-export type RateWindow = "december" | "january" | "regular";
+export type RateWindow = "december" | "holiday" | "january" | "regular";
 
 export const EXTRA_ADULT_PER_NIGHT = 500;
 export const EXTRA_CHILD_BED_PER_NIGHT = 300;
@@ -16,13 +16,13 @@ export interface RoomType {
 }
 
 export const ROOM_TYPES: RoomType[] = [
-  { name: "Standard", family: "standard", rates: { december: { planAhead: 1500, flexible: 1650 }, january: { planAhead: 2000, flexible: 2200 }, regular: { planAhead: 2520, flexible: 2800 } } },
-  { name: "Standard with Balcony", family: "standard", rates: { december: { planAhead: 1600, flexible: 1800 }, january: { planAhead: 2150, flexible: 2400 }, regular: { planAhead: 2700, flexible: 3000 } } },
-  { name: "Deluxe with Sunset Ocean View", family: "deluxe", rates: { december: { planAhead: 2150, flexible: 2400 }, january: { planAhead: 2900, flexible: 3200 }, regular: { planAhead: 3600, flexible: 4000 } } },
-  { name: "Deluxe with Balcony", family: "deluxe", rates: { december: { planAhead: 2150, flexible: 2400 }, january: { planAhead: 2900, flexible: 3200 }, regular: { planAhead: 3600, flexible: 4000 } } },
-  { name: "Deluxe with Spa Tub", family: "deluxe", rates: { december: { planAhead: 2150, flexible: 2400 }, january: { planAhead: 2900, flexible: 3200 }, regular: { planAhead: 3600, flexible: 4000 } } },
-  { name: "Deluxe with Spa Tub and Balcony", family: "deluxe", rates: { december: { planAhead: 2300, flexible: 2550 }, january: { planAhead: 3100, flexible: 3450 }, regular: { planAhead: 3870, flexible: 4300 } } },
-  { name: "Deluxe with Sunset Ocean View, Balcony and Spa", family: "deluxe", rates: { december: { planAhead: 2450, flexible: 2700 }, january: { planAhead: 3250, flexible: 3600 }, regular: { planAhead: 4050, flexible: 4500 } } },
+  { name: "Standard", family: "standard", rates: { december: { planAhead: 1500, flexible: 1650 }, holiday: { planAhead: 2000, flexible: 2200 }, january: { planAhead: 2000, flexible: 2200 }, regular: { planAhead: 2520, flexible: 2800 } } },
+  { name: "Standard with Balcony", family: "standard", rates: { december: { planAhead: 1600, flexible: 1800 }, holiday: { planAhead: 2150, flexible: 2400 }, january: { planAhead: 2150, flexible: 2400 }, regular: { planAhead: 2700, flexible: 3000 } } },
+  { name: "Deluxe with Sunset Ocean View", family: "deluxe", rates: { december: { planAhead: 2150, flexible: 2400 }, holiday: { planAhead: 2900, flexible: 3200 }, january: { planAhead: 2900, flexible: 3200 }, regular: { planAhead: 3600, flexible: 4000 } } },
+  { name: "Deluxe with Balcony", family: "deluxe", rates: { december: { planAhead: 2150, flexible: 2400 }, holiday: { planAhead: 2900, flexible: 3200 }, january: { planAhead: 2900, flexible: 3200 }, regular: { planAhead: 3600, flexible: 4000 } } },
+  { name: "Deluxe with Spa Tub", family: "deluxe", rates: { december: { planAhead: 2150, flexible: 2400 }, holiday: { planAhead: 2900, flexible: 3200 }, january: { planAhead: 2900, flexible: 3200 }, regular: { planAhead: 3600, flexible: 4000 } } },
+  { name: "Deluxe with Spa Tub and Balcony", family: "deluxe", rates: { december: { planAhead: 2300, flexible: 2550 }, holiday: { planAhead: 3100, flexible: 3450 }, january: { planAhead: 3100, flexible: 3450 }, regular: { planAhead: 3870, flexible: 4300 } } },
+  { name: "Deluxe with Sunset Ocean View, Balcony and Spa", family: "deluxe", rates: { december: { planAhead: 2450, flexible: 2700 }, holiday: { planAhead: 3250, flexible: 3600 }, january: { planAhead: 3250, flexible: 3600 }, regular: { planAhead: 4050, flexible: 4500 } } },
 ];
 
 export const ROOM_NAMES = ROOM_TYPES.map((r) => r.name);
@@ -87,7 +87,8 @@ export function isValidIsoDate(iso: string): boolean {
 
 export function rateWindowForNight(room: RoomType, nightIso: string): RateWindow {
   if (nightIso < "2027-01-01") {
-    if (nightIso === "2026-12-24" || nightIso === "2026-12-25" || nightIso === "2026-12-31") return "regular";
+    // Holiday nights (owner approved 16 Dec 2026): holiday rates equal to the January Grand Opening rates.
+    if (nightIso === "2026-12-24" || nightIso === "2026-12-25" || nightIso === "2026-12-31") return "holiday";
     return "december";
   }
   if (room.name === "Standard") {
@@ -99,8 +100,8 @@ export function rateWindowForNight(room: RoomType, nightIso: string): RateWindow
 }
 
 const WINDOW_LABEL: Record<Lang, Record<RateWindow, string>> = {
-  en: { december: "December 2026 Opening Special", january: "January 2027 Grand Opening Special", regular: "Regular rate" },
-  ceb: { december: "December 2026 Opening Special", january: "January 2027 Grand Opening Special", regular: "Regular nga rate" },
+  en: { december: "December 2026 Opening Special", holiday: "Holiday rate (24, 25 and 31 December)", january: "January 2027 Grand Opening Special", regular: "Regular rate" },
+  ceb: { december: "December 2026 Opening Special", holiday: "Holiday nga rate (24, 25 ug 31 Disyembre)", january: "January 2027 Grand Opening Special", regular: "Regular nga rate" },
 };
 
 export function matchRoom(name: string | undefined): RoomType | undefined {
@@ -301,7 +302,7 @@ function buildBreakdown(room: RoomType, nights: number, checkIn: string, e: Extr
   lines.push(t.guests(adults, ages));
   lines.push("");
   lines.push(t.roomLines);
-  for (const w of ["december", "january", "regular"] as RateWindow[]) {
+  for (const w of ["december", "holiday", "january", "regular"] as RateWindow[]) {
     const v = perWindow.get(w);
     if (v) lines.push("- " + t.roomLine(WINDOW_LABEL[lang][w], v.n, v.pa, v.fx));
   }

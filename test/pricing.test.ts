@@ -228,8 +228,11 @@ describe("stay quote", () => {
     const standard = matchRoom("Standard")!;
     const deluxe = matchRoom("Deluxe with Balcony")!;
     assert.equal(rateWindowForNight(standard, "2026-12-20"), "december");
-    assert.equal(rateWindowForNight(standard, "2026-12-24"), "regular");
-    assert.equal(rateWindowForNight(standard, "2026-12-31"), "regular");
+    assert.equal(rateWindowForNight(standard, "2026-12-24"), "holiday");
+    assert.equal(rateWindowForNight(standard, "2026-12-25"), "holiday");
+    assert.equal(rateWindowForNight(standard, "2026-12-31"), "holiday");
+    assert.equal(rateWindowForNight(standard, "2026-12-26"), "december");
+    assert.equal(rateWindowForNight(deluxe, "2026-12-25"), "holiday");
     assert.equal(rateWindowForNight(standard, "2027-01-05"), "january");
     assert.equal(rateWindowForNight(standard, "2027-03-01"), "january");
     assert.equal(rateWindowForNight(standard, "2027-03-22"), "regular");
@@ -239,8 +242,55 @@ describe("stay quote", () => {
     const split = quoteStay({ roomType: "Standard", nights: 2, adults: 2, checkInDate: "2026-12-30" }, TODAY);
     assert.equal(split.status, "ok");
     if (split.status !== "ok") return;
-    assert.equal(split.planAheadTotal, 1500 + 2520);
+    assert.equal(split.planAheadTotal, 1500 + 2000);
     assert.match(split.text, /peak dates/);
+  });
+
+  it("uses the holiday rates on 24, 25 and 31 December", () => {
+    const expected: Record<string, [number, number]> = {
+      Standard: [2000, 2200],
+      "Standard with Balcony": [2150, 2400],
+      "Deluxe with Sunset Ocean View": [2900, 3200],
+      "Deluxe with Balcony": [2900, 3200],
+      "Deluxe with Spa Tub": [2900, 3200],
+      "Deluxe with Spa Tub and Balcony": [3100, 3450],
+      "Deluxe with Sunset Ocean View, Balcony and Spa": [3250, 3600],
+    };
+    for (const room of ROOM_TYPES) {
+      const [pa, fx] = expected[room.name];
+      assert.deepEqual(room.rates.holiday, { planAhead: pa, flexible: fx }, room.name);
+      assert.deepEqual(room.rates.holiday, room.rates.january, room.name);
+      for (const night of ["2026-12-24", "2026-12-25", "2026-12-31"]) {
+        const q = quoteStay({ roomType: room.name, nights: 1, adults: 2, checkInDate: night }, TODAY);
+        assert.equal(q.status, "ok");
+        if (q.status !== "ok") continue;
+        assert.equal(q.planAheadTotal, pa, room.name);
+        assert.equal(q.flexibleTotal, fx, room.name);
+        assert.match(q.text, /Holiday rate/);
+      }
+    }
+  });
+
+  it("prices a stay that spans holiday and December special nights per night", () => {
+    // 23 Dec special, 24 and 25 Dec holiday, 26 Dec special.
+    const q = quoteStay({ roomType: "Deluxe with Balcony", nights: 4, adults: 2, checkInDate: "2026-12-23" }, TODAY);
+    assert.equal(q.status, "ok");
+    if (q.status !== "ok") return;
+    assert.equal(q.planAheadTotal, 2150 * 2 + 2900 * 2);
+    assert.equal(q.flexibleTotal, 2400 * 2 + 3200 * 2);
+    assert.match(q.text, /December 2026 Opening Special: 2 nights/);
+    assert.match(q.text, /Holiday rate \(24, 25 and 31 December\): 2 nights/);
+    // 30 Dec special, 31 Dec holiday, 1 Jan January special.
+    const p = quoteStay({ roomType: "Presidential", nights: 3, adults: 2, checkInDate: "2026-12-30" }, TODAY);
+    assert.equal(p.status, "ok");
+    if (p.status !== "ok") return;
+    assert.equal(p.planAheadTotal, 2450 + 3250 + 3250);
+    assert.equal(p.flexibleTotal, 2700 + 3600 + 3600);
+    // Holiday night with an extra adult and a child who needs a bed: extras unchanged.
+    const e = quoteStay({ roomType: "Deluxe with Spa Tub", nights: 1, adults: 3, childrenAges: [8], childrenNeedingBed: 1, checkInDate: "2026-12-31" }, TODAY);
+    assert.equal(e.status, "ok");
+    if (e.status !== "ok") return;
+    assert.equal(e.planAheadTotal, 2900 + 500 + 300);
   });
 
   it("answers in Cebuano when asked", () => {
