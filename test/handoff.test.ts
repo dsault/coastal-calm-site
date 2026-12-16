@@ -153,7 +153,7 @@ describe("human handoff", () => {
     assert.match(prompt, /Do not use an em dash or an en dash/);
     assert.match(prompt, /Never confuse Standard with Balcony with Deluxe with Balcony/);
     assert.match(prompt, /no single room holds 6 guests/);
-    assert.match(prompt, /December 2026 Opening Special, January 2027 Grand Opening Special, or Regular rate/);
+    assert.match(prompt, /December 2026 Opening Special, Holiday rate \(24, 25 and 31 December\), January 2027 Grand Opening Special, or Regular rate/);
     assert.ok(prompt.includes(SITE_URL));
     assert.ok(prompt.includes(BOOKING_URL));
     assert.match(prompt, /Facebook Messenger, Instagram direct messages, and the website chat/);

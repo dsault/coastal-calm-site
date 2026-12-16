@@ -120,7 +120,8 @@ describe("December Opening Special", () => {
     assert.match(active, /December Opening Special \(confirmed by the resort's rates card/);
     assert.match(active, /booked and paid in full at least 3 days in advance/);
     assert.match(active, /Breakfast is ₱250 per person per night when booked in advance with the room/);
-    assert.match(active, /Regular rates apply on 24, 25, and 31 December/);
+    assert.match(active, /24, 25, and 31 December are holiday nights with special holiday rates/);
+    assert.doesNotMatch(active, /Regular rates apply on 24, 25/);
     const ended = buildSystemPrompt("2027-01-01");
     assert.equal(ended.includes("December Opening Special (confirmed by the resort's rates card"), false);
     assert.match(ended, /December Opening Special ended/);
