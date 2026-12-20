@@ -1,6 +1,7 @@
-import { isConfiguredSecret, type ChatMessage } from "./http.ts";
-import { bookingLine, FALLBACK_REPLY } from "./knowledge.ts";
 import { finalizeGuestReply, followUpClass, guestLanguage } from "./handoff.ts";
+import type { ChatMessage } from "./http.ts";
+import { isConfiguredSecret } from "./http.ts";
+import { bookingLine, FALLBACK_REPLY } from "./knowledge.ts";
 import { manilaToday } from "./pricing.ts";
 import type { Env, FetchDeps } from "./types.ts";
 import { completeWithXaiDetailed } from "./xai.ts";
@@ -18,20 +19,20 @@ function priorAssistantText(messages: ChatMessage[]): string {
     .join("\n");
 }
 
+// Guest gave party numbers (adults, ages, or child count) or is following up on a stay quote.
 const PARTY_DETAIL =
-  /\b(\d+|one|two|three|four|five|six|seven|eight|isa|duha|tulo|upat|lima)\s*(ka\s+)?(adults?|hamtong|kids?|child(?:ren)?|bata|pax|persons?|people|guests?|nights?|gabii)\b|\b(ages?|aged|years?\s*old|yo|anyos)\b|\b(adults?|hamtong)\b/i;
+  /\b(\d+\s*(adults?|kids?|children|child|hamtong|bata|pax|guests?|people|persons?)|aged?\s*\d+|ages?\s*\d+|\d+\s*(and|ug|&)\s*\d+|\d+\s*(years?\s*old|yo|anyos))\b/i;
+const QUOTE_FOLLOWUP =
+  /\b(extra\s*bed|own\s*bed|separate\s*bed|sofa\s*bed|shar(e|es|ing|ed)|same\s*bed|need(s)?\s*(a\s*)?bed|how\s*much|total|pila|tagpila|price|cost|quote|calculate)\b/i;
 
-/** True when a child or extra-bed question is really a request for a priced stay (party details, or a quote already in progress). */
 export function looksLikeStayQuote(messages: ChatMessage[]): boolean {
-  const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
-  if (PARTY_DETAIL.test(lastUser) && /\b(adults?|hamtong|nights?|gabii|room|kwarto|total|how much|pila|tagpila|cost|price|charge|bayad)\b/i.test(lastUser)) {
-    return true;
-  }
-  const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant")?.content ?? "";
-  return /To calculate your total I need|kinahanglan pa nako ang pipila ka detalye|Stay estimate:|Banabana sa pagpuyo:/.test(lastAssistant);
+  const recentUser = messages.filter((m) => m.role === "user").slice(-4);
+  if (recentUser.some((m) => PARTY_DETAIL.test(m.content))) return true;
+  const last = recentUser[recentUser.length - 1]?.content ?? "";
+  if (!QUOTE_FOLLOWUP.test(last)) return false;
+  return messages.some((m) => m.role === "assistant" && /Stay estimate:|Banabana sa pagpuyo:|To calculate your total|Aron makalkulo ang imong total|Extra-person charges/i.test(m.content));
 }
 
-/** True when the guest is asking for a priced stay at any point in the recent conversation. Only then is the calculator offered to the model. */
 export function hasStayIntent(messages: ChatMessage[]): boolean {
   if (looksLikeStayQuote(messages)) return true;
   const recentUser = messages.filter((m) => m.role === "user").slice(-4);
@@ -43,7 +44,7 @@ export function hasStayIntent(messages: ChatMessage[]): boolean {
 export async function createGuestReply(env: Env, messages: ChatMessage[], deps?: FetchDeps): Promise<GuestReply> {
   const lastUser = [...messages].reverse().find((message) => message.role === "user")?.content ?? "";
   const prior = priorAssistantText(messages);
-  const kind = followUpClass(lastUser);
+  const kind = followUpClass(lastUser, prior);
   const quoteFlow = kind === "child-bed" && looksLikeStayQuote(messages);
   if (kind && !quoteFlow) {
     const scripted = finalizeGuestReply(lastUser, "", prior);
@@ -55,7 +56,8 @@ export async function createGuestReply(env: Env, messages: ChatMessage[], deps?:
   }
   try {
     const fetchImpl = deps?.fetchImpl ?? fetch;
-    const result = await completeWithXaiDetailed(env, messages, fetchImpl, manilaToday(), hasStayIntent(messages));
+    const today = manilaToday(deps?.now ? deps.now() : new Date());
+    const result = await completeWithXaiDetailed(env, messages, fetchImpl, today, hasStayIntent(messages));
     if (result.quoted) {
       // Deterministic calculator output. Do not let the generic child-bed script replace it.
       const lang = guestLanguage(lastUser);

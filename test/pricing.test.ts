@@ -8,32 +8,32 @@ import { testEnv } from "./helpers.ts";
 const TODAY = "2026-12-07";
 
 describe("extra-person charges", () => {
-  it("applies Don's rules from 14 December 2026: children up to 17 sharing the bed free, any child who needs a bed 300, extra adult 500", () => {
+  it("applies Don's rules from 18 December 2026: children 5 and under sharing free, children 6 to 17 PHP 300, extra adult 500", () => {
     assert.deepEqual(computeExtras(2, []).perNight, 0);
     assert.equal(computeExtras(2, [5]).perNight, 0);
     assert.equal(computeExtras(2, [4]).perNight, 0);
-    assert.equal(computeExtras(2, [6]).perNight, 0);
-    assert.equal(computeExtras(2, [10]).perNight, 0);
-    assert.equal(computeExtras(2, [17]).perNight, 0);
-    assert.equal(computeExtras(2, [4, 10]).perNight, 0);
-    assert.equal(computeExtras(2, [3, 5, 10]).perNight, 0);
-    assert.equal(computeExtras(2, [10], 0).perNight, 0);
+    assert.equal(computeExtras(2, [6]).perNight, 300);
+    assert.equal(computeExtras(2, [10]).perNight, 300);
+    assert.equal(computeExtras(2, [17]).perNight, 300);
+    assert.equal(computeExtras(2, [4, 10]).perNight, 300);
+    assert.equal(computeExtras(2, [3, 5, 10]).perNight, 300);
+    assert.equal(computeExtras(2, [10], 0).perNight, 300);
     assert.equal(computeExtras(2, [12], 1).perNight, 300);
     assert.equal(computeExtras(2, [4], 1).perNight, 300);
     assert.equal(computeExtras(2, [3, 5, 10], 1).perNight, 300);
     assert.equal(computeExtras(2, [3, 5, 10], 3).perNight, 900);
     assert.equal(computeExtras(2, [3, 5, 10], 9).perNight, 900);
     assert.equal(computeExtras(3, []).perNight, 500);
-    assert.equal(computeExtras(3, [4, 10]).perNight, 500);
+    assert.equal(computeExtras(3, [4, 10]).perNight, 800);
     assert.equal(computeExtras(3, [4, 10], 1).perNight, 800);
     assert.equal(computeExtras(4, [10, 12], 2).perNight, 1600);
-    assert.equal(computeExtras(1, [8]).perNight, 0);
+    assert.equal(computeExtras(1, [8]).perNight, 300);
   });
 
-  it("charges the child whose age was named as needing a bed", () => {
+  it("charges 6 to 17 automatically plus any young child named as needing a bed", () => {
     const e = computeExtras(2, [4, 10], 1, [4]);
-    assert.deepEqual(e.bedChildren, [4]);
-    assert.deepEqual(e.freeChildren, [10]);
+    assert.deepEqual(e.bedChildren, [4, 10]);
+    assert.deepEqual(e.freeChildren, []);
   });
 });
 
@@ -45,14 +45,13 @@ describe("stay quote", () => {
     );
     assert.equal(q.status, "ok");
     if (q.status !== "ok") return;
-    assert.equal(q.planAheadTotal, 2150 * 2 + 500 * 2);
-    assert.equal(q.flexibleTotal, 2400 * 2 + 500 * 2);
+    assert.equal(q.planAheadTotal, 2150 * 2 + 800 * 2);
+    assert.equal(q.flexibleTotal, 2400 * 2 + 800 * 2);
     assert.match(q.text, /1 x ₱500 x 2 nights = ₱1,000/);
-    assert.doesNotMatch(q.text, /needing a bed/);
-    assert.match(q.text, /Children aged 4 and 10 sharing the existing bed: free/);
-    assert.match(q.text, /Total, Plan Ahead \(non-refundable\): ₱5,300/);
-    assert.match(q.text, /Flexible[^\n]*: ₱5,800/);
-    assert.match(q.text, /This assumes your children share the bed with you, which is free/);
+    assert.match(q.text, /Extra child \(age 10\): 1 x ₱300 x 2 nights = ₱600/);
+    assert.match(q.text, /Child aged 4 sharing the existing bed: free/);
+    assert.match(q.text, /Total, Plan Ahead \(non-refundable\): ₱5,900/);
+    assert.match(q.text, /Flexible[^\n]*: ₱6,400/);
   });
 
   it("charges 300 per night for a child who needs a bed, whatever the child's age", () => {
@@ -64,7 +63,7 @@ describe("stay quote", () => {
     if (q.status !== "ok") return;
     assert.equal(q.extrasPerNight, 300);
     assert.equal(q.planAheadTotal, 2150 * 2 + 300 * 2);
-    assert.match(q.text, /Child needing a bed \(age 12\): 1 x ₱300 x 2 nights = ₱600/);
+    assert.match(q.text, /Extra child \(age 12\): 1 x ₱300 x 2 nights = ₱600/);
     assert.doesNotMatch(q.text, /This assumes/);
     const young = quoteStay(
       { roomType: "Deluxe with Balcony", nights: 1, adults: 2, childrenAges: [4], childrenNeedingBed: 1, checkInDate: "2026-12-20" },
@@ -78,8 +77,8 @@ describe("stay quote", () => {
     );
     assert.equal(sharing.status, "ok");
     if (sharing.status === "ok") {
-      assert.equal(sharing.extrasPerNight, 0);
-      assert.match(sharing.text, /Child aged 10 sharing the existing bed: free/);
+      assert.equal(sharing.extrasPerNight, 300);
+      assert.match(sharing.text, /Extra child \(age 10\): 1 x ₱300 x 2 nights = ₱600/);
       assert.doesNotMatch(sharing.text, /This assumes/);
     }
   });
@@ -98,15 +97,15 @@ describe("stay quote", () => {
     assert.match(q.text, /does not fit in one Standard room/);
     assert.match(q.text, /maximum of 2 adults plus 1 child aged 6 to 17/);
     assert.match(q.text, /One Deluxe room/);
-    assert.match(q.text, /₱5,300/);
+    assert.match(q.text, /₱5,900/);
   });
 
   it("quotes a Standard room with one child and no extra adults, free when the child shares", () => {
     const q = quoteStay({ roomType: "Standard", nights: 3, adults: 2, childrenAges: [9], childrenNeedingBed: 0, checkInDate: "2026-12-10" }, TODAY);
     assert.equal(q.status, "ok");
     if (q.status !== "ok") return;
-    assert.equal(q.planAheadTotal, 1500 * 3);
-    assert.equal(q.flexibleTotal, 1650 * 3);
+    assert.equal(q.planAheadTotal, 1500 * 3 + 300 * 3);
+    assert.equal(q.flexibleTotal, 1650 * 3 + 300 * 3);
     const bed = quoteStay({ roomType: "Standard", nights: 3, adults: 2, childrenAges: [9], childrenNeedingBed: 1, checkInDate: "2026-12-10" }, TODAY);
     assert.equal(bed.status, "ok");
     if (bed.status !== "ok") return;
@@ -125,14 +124,15 @@ describe("stay quote", () => {
     assert.match(q.text, /Flexible[^\n]*: ₱3,300/);
   });
 
-  it("fits 2 adults, a 10-year-old, and a 4-year-old in a Standard room, free when sharing", () => {
+  it("fits 2 adults, a 10-year-old, and a 4-year-old in a Standard room, charging 300 for age 10 and free for age 4", () => {
     const q = quoteStay({ roomType: "Standard", nights: 2, adults: 2, childrenAges: [10, 4], checkInDate: "2026-12-20" }, TODAY);
     assert.equal(q.status, "ok");
     if (q.status !== "ok") return;
-    assert.equal(q.extrasPerNight, 0);
-    assert.equal(q.planAheadTotal, 1500 * 2);
-    assert.equal(q.flexibleTotal, 1650 * 2);
-    assert.match(q.text, /Children aged 4 and 10 sharing the existing bed: free/);
+    assert.equal(q.extrasPerNight, 300);
+    assert.equal(q.planAheadTotal, 1500 * 2 + 300 * 2);
+    assert.equal(q.flexibleTotal, 1650 * 2 + 300 * 2);
+    assert.match(q.text, /Child aged 4 sharing the existing bed: free/);
+    assert.match(q.text, /Extra child \(age 10\): 1 x ₱300 x 2 nights = ₱600/);
   });
 
   it("does not fit 2 adults and two children aged 10 and 12 in a Standard room", () => {
@@ -151,8 +151,8 @@ describe("stay quote", () => {
     }
     const over = quoteStay({ roomType: "Deluxe with Balcony", nights: 1, adults: 5, childrenAges: [4, 10], checkInDate: "2026-12-10" }, TODAY);
     assert.equal(over.status, "over_capacity");
-    assert.match(over.text, /maximum of 5 guests/);
-    assert.match(over.text, /not counting children aged 5 and under/);
+    assert.match(over.text, /configured for up to 8 adults/);
+    assert.match(over.text, /\+63 956 172 9081/);
   });
 
   it("asks for missing ages, room, nights, or dates and shows the known extra charges", () => {
@@ -164,8 +164,8 @@ describe("stay quote", () => {
     assert.match(q.text, /check-in date/);
     const withAges = quoteStay({ adults: 3, childrenAges: [4, 10], roomType: "Deluxe with Balcony" }, TODAY);
     assert.equal(withAges.status, "missing");
-    assert.match(withAges.text, /Extra-person charges per night: ₱500/);
-    assert.match(withAges.text, /which is free/);
+    assert.match(withAges.text, /Extra-person charges per night: ₱800/);
+    assert.match(withAges.text, /share the existing bed/);
     assert.match(withAges.text, /how many nights/);
     assert.match(withAges.text, /your check-in date/);
   });
@@ -203,7 +203,8 @@ describe("stay quote", () => {
     const q = quoteStay({ roomType: "Deluxe with Balcony", nights: 2, adults: 3, childrenAges: [4, 10] }, TODAY);
     assert.equal(q.status, "ok");
     if (q.status !== "ok") return;
-    assert.equal(q.planAheadTotal, 5300);
+    assert.equal(q.planAheadAvailable, false);
+    assert.equal(q.flexibleTotal, 6400);
     assert.match(q.text, /No check-in date was given, so I used today \(7 December 2026\)/);
     const std = quoteStay({ roomType: "Standard", nights: 2, adults: 3, childrenAges: [4, 10] }, TODAY);
     assert.equal(std.status, "over_capacity");
@@ -218,10 +219,13 @@ describe("stay quote", () => {
     assert.equal(quoteStay({ adults: 2, childrenAges: [-1] }, TODAY).status, "invalid");
   });
 
-  it("limits a Deluxe room to 5 guests", () => {
+  it("offers configurable rooms for 6 to 8 guests and multiple rooms for 9+", () => {
     const q = quoteStay({ roomType: "Deluxe with Spa Tub", nights: 1, adults: 4, childrenAges: [10, 11], checkInDate: "2026-12-10" }, TODAY);
     assert.equal(q.status, "over_capacity");
-    assert.match(q.text, /maximum of 5 guests/);
+    assert.match(q.text, /configured for up to 8 adults/);
+    const q9 = quoteStay({ roomType: "Deluxe with Spa Tub", nights: 1, adults: 9, checkInDate: "2026-12-10" }, TODAY);
+    assert.equal(q9.status, "over_capacity");
+    assert.match(q9.text, /2 or more rooms/);
   });
 
   it("uses the right rate window per night", () => {
@@ -297,7 +301,7 @@ describe("stay quote", () => {
     const q = quoteStay({ roomType: "Deluxe with Balcony", nights: 2, adults: 3, childrenAges: [4, 10], checkInDate: "2026-12-20", language: "ceb" }, TODAY);
     assert.equal(q.status, "ok");
     assert.match(q.text, /Banabana sa pagpuyo/);
-    assert.match(q.text, /₱5,300/);
+    assert.match(q.text, /₱5,900/);
   });
 
   it("keeps the calculator rates in line with the guide table", () => {
@@ -391,8 +395,8 @@ describe("guest chat stay quote flow", () => {
     const result = await createGuestReply(testEnv(), [{ role: "user", content: "Do children stay free?" }], { fetchImpl });
     assert.equal(called, false);
     assert.equal(result.source, "script");
-    assert.match(result.reply, /Children up to 17 years old who share the bed with their parents stay free/);
-    assert.match(result.reply, /Any child who needs a bed is ₱300 extra per night/);
+    assert.match(result.reply, /Children aged 5 and under who share the existing bed with their parents stay free/);
+    assert.match(result.reply, /Children aged 6 to 17 are ₱300 extra per night/);
   });
   it("does not offer the calculator for an early check-in question, and answers with the policy script", async () => {
     assert.equal(hasStayIntent([{ role: "user", content: "Can we check in early? What time is the latest check-in?" }]), false);

@@ -156,8 +156,12 @@ describe("Messenger history and attachment email", () => {
       undefined,
       { fetchImpl: spy, now: () => new Date("2026-12-10T07:00:00.000Z") },
     );
-    assert.equal(sent.length, 1);
-    const mail = sent[0] as { to: string; from: { email: string }; subject: string; text: string; attachments: Array<{ filename: string; type: string }> };
+    // One attachment email, plus one attention alert each to Don and Dina (a guest file is flagged).
+    assert.equal(sent.length, 3);
+    const alerts = sent.slice(0, 2) as Array<{ to: string; subject: string }>;
+    assert.deepEqual(alerts.map((m) => m.to), ["dsault@woodstone.ca", "dhia_luchavez@yahoo.com"]);
+    assert.match(alerts[0].subject, /needs attention/);
+    const mail = sent[2] as { to: string; from: { email: string }; subject: string; text: string; attachments: Array<{ filename: string; type: string }> };
     assert.equal(mail.to, "info@coastal-calm.com");
     assert.equal(mail.from.email, "chatbot@coastal-calm.com");
     assert.match(mail.subject, /Maria Santos/);

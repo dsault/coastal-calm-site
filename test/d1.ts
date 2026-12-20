@@ -6,6 +6,8 @@ import type { D1Like, D1Statement } from "../src/types.ts";
 export function memoryD1(): D1Like & { raw: DatabaseSync } {
   const raw = new DatabaseSync(":memory:");
   raw.exec(readFileSync(new URL("../migrations/0001_chat_history.sql", import.meta.url), "utf8"));
+  raw.exec(readFileSync(new URL("../migrations/0002_attention_flag.sql", import.meta.url), "utf8"));
+  raw.exec(readFileSync(new URL("../migrations/0003_attention_alert.sql", import.meta.url), "utf8"));
   const statement = (sql: string, values: unknown[] = []): D1Statement => ({
     bind: (...next: unknown[]) => statement(sql, next),
     async run() {
