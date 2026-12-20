@@ -1,7 +1,7 @@
-import { logExchange } from "./chatlog.ts";
+import { loadRecentHistory, logExchange } from "./chatlog.ts";
 import { forwardAttachments, senderName, type InboundAttachment } from "./forward.ts";
 import { isConfiguredSecret } from "./http.ts";
-import { ATTACHMENT_MARKER } from "./handoff.ts";
+import { ATTACHMENT_MARKER, detectAttention } from "./handoff.ts";
 import { DECEMBER_CARD_URL, MESSENGER_TEXT_LIMIT, asksAboutDecemberRates, isDecemberSpecialActive } from "./knowledge.ts";
 import { createGuestReply } from "./reply.ts";
 import type { Env, FetchDeps, WaitUntilCtx } from "./types.ts";
@@ -243,10 +243,18 @@ export async function deliverInbound(
     const channel = item.channel === "instagram" ? "instagram" : "messenger";
     const conversationId = `${channel}:${item.senderId}`;
     let reply = "";
+    let handoff = false;
+    let priorAssistant = "";
     if (canReply) {
       try {
-        const result = await createGuestReply(env, [{ role: "user", content: item.text }], { fetchImpl });
+        const history = item.attachmentOnly ? [] : await loadRecentHistory(env.DB, conversationId, 10, at);
+        priorAssistant = history
+          .filter((m) => m.role === "assistant")
+          .map((m) => m.content)
+          .join("\n");
+        const result = await createGuestReply(env, [...history, { role: "user", content: item.text }], { fetchImpl, now });
         reply = result.reply;
+        handoff = result.handoff;
         const parts = splitMessengerText(result.reply);
         await sendMessengerTexts(token, item, parts, fetchImpl);
         if (!item.attachmentOnly && isDecemberSpecialActive() && asksAboutDecemberRates(item.text)) {
@@ -260,6 +268,7 @@ export async function deliverInbound(
     let name: string | undefined;
     if (env.DB || files.length) name = await senderName(env, { channel: item.channel, senderId: item.senderId }, fetchImpl);
     if (reply || files.length) {
+      const attention = detectAttention(item.text, reply, handoff, files.length > 0, priorAssistant);
       await logExchange(env.DB, {
         conversationId,
         channel,
@@ -268,6 +277,8 @@ export async function deliverInbound(
         userText: item.attachmentOnly ? "(file or photo, no text)" : item.text,
         userAttachments: files.map((file) => ({ type: file.type })),
         botReply: reply || "(no reply sent)",
+        needsAttention: attention.needsAttention,
+        attentionReason: attention.reason,
         at,
       });
     }

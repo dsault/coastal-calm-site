@@ -13,6 +13,8 @@ interface ConversationRow {
   started_at: string;
   last_at: string;
   message_count: number;
+  needs_attention: number;
+  attention_reason: string | null;
   first_message: string | null;
 }
 
@@ -108,7 +110,7 @@ a{color:#0b5c7a}
 .card:active,.card:hover{border-color:#12303f}
 .meta{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;color:#5a6670}
 .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.75rem;font-weight:600;background:#e6eef2;color:#12303f}
-.tag.messenger{background:#e3ecff}.tag.instagram{background:#fde7f1}.tag.web{background:#e4f2e6}
+.tag.messenger{background:#e3ecff}.tag.instagram{background:#fde7f1}.tag.web{background:#e4f2e6}.tag.attention{background:#fde2d9;color:#8f2208}
 .preview{margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg{max-width:88%;margin:8px 0;padding:8px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 .msg.user{background:#d9ecf5;margin-right:auto}.msg.assistant{background:#fff;border:1px solid #ddd6c6;margin-left:auto}
@@ -125,6 +127,7 @@ function page(title: string, body: string, status = 200): Response {
 async function listPage(db: D1Like, url: URL): Promise<Response> {
   const dayParam = url.searchParams.get("date") ?? "";
   const channel = url.searchParams.get("channel") ?? "";
+  const attentionOnly = url.searchParams.get("attention") === "1";
   const before = url.searchParams.get("before") ?? "";
   const range = dayParam ? manilaDayRange(dayParam) : null;
   const where: string[] = [];
@@ -137,11 +140,14 @@ async function listPage(db: D1Like, url: URL): Promise<Response> {
     where.push("c.channel = ?");
     args.push(channel);
   }
+  if (attentionOnly) {
+    where.push("c.needs_attention = 1");
+  }
   if (/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(before)) {
     where.push("c.last_at < ?");
     args.push(before);
   }
-  const sql = `SELECT c.id, c.channel, c.participant, c.display_name, c.page_url, c.started_at, c.last_at, c.message_count,
+  const sql = `SELECT c.id, c.channel, c.participant, c.display_name, c.page_url, c.started_at, c.last_at, c.message_count, c.needs_attention, c.attention_reason,
       (SELECT content FROM messages m WHERE m.conversation_id = c.id AND m.role = 'user' ORDER BY m.id ASC LIMIT 1) AS first_message
     FROM conversations c ${where.length ? "WHERE " + where.join(" AND ") : ""}
     ORDER BY c.last_at DESC LIMIT ${PAGE_SIZE + 1}`;
@@ -160,7 +166,7 @@ async function listPage(db: D1Like, url: URL): Promise<Response> {
   const chanParam = channel === "web" || channel === "messenger" || channel === "instagram" ? channel : "";
   let body = `<form class="bar" method="get" action="/admin/chats"><input type="date" name="date" value="${escapeHtml(current)}" max="${today}"><select name="channel" style="font:inherit;padding:8px;border-radius:8px;border:1px solid #c9c2b2;background:#fff"><option value="">All channels</option>${["web", "messenger", "instagram"]
     .map((c) => `<option value="${c}"${chanParam === c ? " selected" : ""}>${CHANNEL_LABEL[c]}</option>`)
-    .join("")}</select><button type="submit">Show</button><a href="/admin/chats">Newest</a></form>`;
+    .join("")}</select><label style="display:inline-flex;align-items:center;gap:4px;font-size:.9rem"><input type="checkbox" name="attention" value="1"${attentionOnly ? " checked" : ""}> Needs attention</label><button type="submit">Show</button><a href="/admin/chats">Newest</a><a href="/admin/chats?attention=1">Flagged</a></form>`;
   if (current) {
     body += `<div class="bar"><a href="${q({ date: shiftDay(current, -1), channel: chanParam })}">Previous day</a><a href="${q({ date: today, channel: chanParam })}">Today</a>${
       current < today ? `<a href="${q({ date: shiftDay(current, 1), channel: chanParam })}">Next day</a>` : ""
@@ -176,11 +182,12 @@ async function listPage(db: D1Like, url: URL): Promise<Response> {
     }
     const who = row.display_name || (row.channel === "web" ? "Website visitor" : `Guest ${row.participant ?? ""}`.trim());
     const preview = (row.first_message ?? "").replace(/\s+/g, " ").slice(0, 140);
-    body += `<a class="card" href="/admin/chats/view?id=${encodeURIComponent(row.id)}"><div class="meta"><span><span class="tag ${escapeHtml(row.channel)}">${escapeHtml(CHANNEL_LABEL[row.channel] ?? row.channel)}</span> ${escapeHtml(who)}</span><span>${escapeHtml(MANILA_TIME.format(new Date(row.last_at)))} · ${row.message_count} msgs</span></div><div class="preview">${escapeHtml(preview)}</div></a>`;
+    const badge = row.needs_attention ? ` <span class="tag attention">Needs attention${row.attention_reason ? `: ${escapeHtml(row.attention_reason)}` : ""}</span>` : "";
+    body += `<a class="card" href="/admin/chats/view?id=${encodeURIComponent(row.id)}"><div class="meta"><span><span class="tag ${escapeHtml(row.channel)}">${escapeHtml(CHANNEL_LABEL[row.channel] ?? row.channel)}</span>${badge} ${escapeHtml(who)}</span><span>${escapeHtml(MANILA_TIME.format(new Date(row.last_at)))} · ${row.message_count} msgs</span></div><div class="preview">${escapeHtml(preview)}</div></a>`;
   }
   if (more && rows.length) {
     const last = rows[rows.length - 1].last_at;
-    body += `<div class="bar"><a href="${q({ date: current, channel: chanParam, before: last })}">Older conversations</a></div>`;
+    body += `<div class="bar"><a href="${q({ date: current, channel: chanParam, attention: attentionOnly ? "1" : "", before: last })}">Older conversations</a></div>`;
   }
   return page("Chat conversations", body);
 }
@@ -189,7 +196,7 @@ async function viewPage(db: D1Like, url: URL): Promise<Response> {
   const id = url.searchParams.get("id") ?? "";
   if (!id || id.length > 200) return page("Conversation not found", `<div class="empty">Not found.</div><div class="bar"><a href="/admin/chats">Back to the list</a></div>`, 404);
   const conv = await db
-    .prepare("SELECT id, channel, participant, display_name, page_url, started_at, last_at, message_count FROM conversations WHERE id = ?")
+    .prepare("SELECT id, channel, participant, display_name, page_url, started_at, last_at, message_count, needs_attention, attention_reason FROM conversations WHERE id = ?")
     .bind(id)
     .first<ConversationRow>();
   if (!conv) return page("Conversation not found", `<div class="empty">Not found.</div><div class="bar"><a href="/admin/chats">Back to the list</a></div>`, 404);
@@ -200,7 +207,8 @@ async function viewPage(db: D1Like, url: URL): Promise<Response> {
   const who = conv.display_name || (conv.channel === "web" ? "Website visitor" : `Guest ${conv.participant ?? ""}`.trim());
   const day = manilaDateKey(conv.last_at);
   let body = `<div class="bar"><a href="/admin/chats?date=${escapeHtml(day)}">Back to the list</a></div>`;
-  body += `<p><span class="tag ${escapeHtml(conv.channel)}">${escapeHtml(CHANNEL_LABEL[conv.channel] ?? conv.channel)}</span> <strong>${escapeHtml(who)}</strong><br><span class="when">Started ${escapeHtml(MANILA_FORMAT.format(new Date(conv.started_at)))} · Last message ${escapeHtml(MANILA_FORMAT.format(new Date(conv.last_at)))}${
+  const viewBadge = conv.needs_attention ? ` <span class="tag attention">Needs attention${conv.attention_reason ? `: ${escapeHtml(conv.attention_reason)}` : ""}</span>` : "";
+  body += `<p><span class="tag ${escapeHtml(conv.channel)}">${escapeHtml(CHANNEL_LABEL[conv.channel] ?? conv.channel)}</span>${viewBadge} <strong>${escapeHtml(who)}</strong><br><span class="when">Started ${escapeHtml(MANILA_FORMAT.format(new Date(conv.started_at)))} · Last message ${escapeHtml(MANILA_FORMAT.format(new Date(conv.last_at)))}${
     conv.page_url ? ` · Page ${escapeHtml(conv.page_url)}` : ""
   }</span></p>`;
   for (const m of results) {
