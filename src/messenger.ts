@@ -1,3 +1,4 @@
+import { maybeSendAttentionAlert } from "./alert.ts";
 import { loadRecentHistory, logExchange } from "./chatlog.ts";
 import { forwardAttachments, senderName, type InboundAttachment } from "./forward.ts";
 import { isConfiguredSecret } from "./http.ts";
@@ -269,18 +270,31 @@ export async function deliverInbound(
     if (env.DB || files.length) name = await senderName(env, { channel: item.channel, senderId: item.senderId }, fetchImpl);
     if (reply || files.length) {
       const attention = detectAttention(item.text, reply, handoff, files.length > 0, priorAssistant);
-      await logExchange(env.DB, {
+      const userText = item.attachmentOnly ? "(file or photo, no text)" : item.text;
+      const logged = await logExchange(env.DB, {
         conversationId,
         channel,
         participant: item.senderId,
         displayName: name,
-        userText: item.attachmentOnly ? "(file or photo, no text)" : item.text,
+        userText,
         userAttachments: files.map((file) => ({ type: file.type })),
         botReply: reply || "(no reply sent)",
         needsAttention: attention.needsAttention,
         attentionReason: attention.reason,
         at,
       });
+      if (logged && attention.needsAttention) {
+        await maybeSendAttentionAlert(env, {
+          conversationId,
+          channel,
+          displayName: name,
+          userText,
+          botReply: reply,
+          needsAttention: attention.needsAttention,
+          attentionReason: attention.reason,
+          at,
+        });
+      }
     }
     if (files.length) {
       const result = await forwardAttachments(

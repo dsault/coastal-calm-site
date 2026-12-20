@@ -8,6 +8,7 @@ import {
   tooManyMessage,
   corsHeaders,
 } from "./http.ts";
+import { maybeSendAttentionAlert } from "./alert.ts";
 import { logExchange, sanitizePageUrl } from "./chatlog.ts";
 import { detectAttention } from "./handoff.ts";
 import { DECEMBER_CARD_URL, asksAboutDecemberRates, isDecemberSpecialActive } from "./knowledge.ts";
@@ -83,8 +84,9 @@ export async function handleChat(request: Request, env: Env, deps?: FetchDeps, c
   if (env.DB) {
     const at = deps?.now ? deps.now() : new Date();
     const attention = detectAttention(lastUser, result.reply, result.handoff, false, priorAssistant);
+    const conversationId = `web:${parsed.sessionId ?? crypto.randomUUID()}`;
     const saved = logExchange(env.DB, {
-      conversationId: `web:${parsed.sessionId ?? crypto.randomUUID()}`,
+      conversationId,
       channel: "web",
       pageUrl: sanitizePageUrl(parsed.page) ?? sanitizePageUrl(request.headers.get("Referer")),
       userText: lastUser,
@@ -92,6 +94,17 @@ export async function handleChat(request: Request, env: Env, deps?: FetchDeps, c
       needsAttention: attention.needsAttention,
       attentionReason: attention.reason,
       at,
+    }).then(async (logged) => {
+      if (!logged || !attention.needsAttention) return;
+      await maybeSendAttentionAlert(env, {
+        conversationId,
+        channel: "web",
+        userText: lastUser,
+        botReply: result.reply,
+        needsAttention: attention.needsAttention,
+        attentionReason: attention.reason,
+        at,
+      });
     });
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(saved);
     else await saved;

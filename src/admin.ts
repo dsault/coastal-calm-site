@@ -1,3 +1,4 @@
+import { sendTestAlert } from "./alert.ts";
 import { timingSafeEqual } from "./messenger.ts";
 import type { D1Like, Env } from "./types.ts";
 
@@ -228,7 +229,12 @@ async function viewPage(db: D1Like, url: URL): Promise<Response> {
 
 export async function handleAdmin(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  if (request.method !== "GET" && request.method !== "HEAD") {
+  const requestPath = url.pathname.length > 1 && url.pathname.endsWith("/") ? url.pathname.slice(0, -1) : url.pathname;
+  const isTestAlert = requestPath === "/admin/chats/test-alert";
+  if (isTestAlert && request.method !== "POST") {
+    return new Response("Method not allowed", { status: 405, headers: { Allow: "POST" } });
+  }
+  if (!isTestAlert && request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
   }
   if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.trim().length < 12) {
@@ -241,6 +247,14 @@ export async function handleAdmin(request: Request, env: Env): Promise<Response>
   }
   const path = url.pathname.length > 1 && url.pathname.endsWith("/") ? url.pathname.slice(0, -1) : url.pathname;
   if (path === "/admin") return Response.redirect(new URL("/admin/chats", url).toString(), 302);
+  if (isTestAlert) {
+    // Sends one alert email labelled TEST, only to Don, to check delivery.
+    const result = await sendTestAlert(env);
+    return new Response(JSON.stringify(result), {
+      status: result.sent ? 200 : 502,
+      headers: noStoreHeaders("application/json; charset=utf-8"),
+    });
+  }
   if (!env.DB) return page("Chat conversations", `<div class="empty">The chat database is not connected yet.</div>`, 503);
   try {
     if (path === "/admin/chats") return await listPage(env.DB, url);
