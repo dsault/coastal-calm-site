@@ -42,8 +42,9 @@ export function followUpClass(userText: string, priorAssistant = ""): FollowUpCl
   if (isDiningPaymentQuestion(text)) return "payment-dining";
   if (isFerryQuestion(text)) return "ferry";
   if (isPoolHoursQuestion(text)) return "pool";
-  if (isVisitorHoursQuestion(text)) return "visitor-hours";
-  if (isChildBedQuestion(text)) return "child-bed";
+  const poolFeeQuestion = isPoolFeeQuestion(text);
+  if (isVisitorHoursQuestion(text) && !poolFeeQuestion) return "visitor-hours";
+  if (isChildBedQuestion(text) && !poolFeeQuestion) return "child-bed";
   if (isPaymentQuestion(text)) return "payment";
   if (isActivityFeeQuestion(text)) return "activity-fee";
   if (isEarlyLateQuestion(text)) return "early-late";
@@ -388,6 +389,12 @@ export function extendedSpendExample(text: string): string {
   const personWord = people === 1 ? "person" : "people";
   const amount = "₱" + total.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return `For example, ${people} ${personWord} for ${hours} ${hourWord} is ${amount}.`;
+}
+
+/** Pool or jacuzzi questions that are not about hours, so the model can quote the day-use pool and jacuzzi fees. */
+function isPoolFeeQuestion(text: string): boolean {
+  if (!/\b(pool|jacuzzi)\b/i.test(text) || /\bpool tables?\b/i.test(text)) return false;
+  return !isPoolHoursQuestion(text);
 }
 
 function isActivityFeeQuestion(text: string): boolean {
