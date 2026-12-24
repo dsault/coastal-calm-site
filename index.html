@@ -193,6 +193,16 @@
           </aside>
         </div>
         <div class="food-photos" id="food-photos"></div>
+        <div class="dining-season-layout" id="christmas-dining">
+          <div class="dining-season-copy">
+            <h3>Christmas in the dining room</h3>
+            <p>The indoor dining room looks out to the Camotes sea. For the holidays, string lights run along the wall above the windows.</p>
+          </div>
+          <div class="sunset-frame">
+            <img class="dining-still" src="assets/video/christmas-dining-poster.webp" alt="Indoor dining room at dusk, with Christmas string lights and the sea through the windows" width="720" height="1280" />
+            <video id="diningLoop" class="dining-loop" poster="assets/video/christmas-dining-poster.jpg" muted loop playsinline preload="none" aria-label="Christmas dining room, muted loop"></video>
+          </div>
+        </div>
       </section>
       <section class="card" id="comments">
         <p style="color: var(--muted); margin: 0;">See what guests say on <a href="https://www.facebook.com/profile.php?id=61582908533946" target="_blank" rel="noopener">Facebook</a>.</p>
@@ -281,19 +291,23 @@
         var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         document.documentElement.classList.add(reduce ? "reduce-motion" : "ok-motion");
         if (reduce) return;
-        var video = document.getElementById("sunsetLoop");
-        if (!video) return;
-        var webm = document.createElement("source");
-        webm.src = "assets/video/pool-jacuzzi-loop.webm";
-        webm.type = "video/webm";
-        var mp4 = document.createElement("source");
-        mp4.src = "assets/video/pool-jacuzzi-loop.mp4";
-        mp4.type = "video/mp4";
-        video.appendChild(webm);
-        video.appendChild(mp4);
-        video.preload = "metadata";
-        var play = video.play();
-        if (play && play.catch) play.catch(function () {});
+        function startMutedLoop(id, webmSrc, mp4Src) {
+          var video = document.getElementById(id);
+          if (!video) return;
+          var webm = document.createElement("source");
+          webm.src = webmSrc;
+          webm.type = "video/webm";
+          var mp4 = document.createElement("source");
+          mp4.src = mp4Src;
+          mp4.type = "video/mp4";
+          video.appendChild(webm);
+          video.appendChild(mp4);
+          video.preload = "metadata";
+          var play = video.play();
+          if (play && play.catch) play.catch(function () {});
+        }
+        startMutedLoop("sunsetLoop", "assets/video/pool-jacuzzi-loop.webm", "assets/video/pool-jacuzzi-loop.mp4");
+        startMutedLoop("diningLoop", "assets/video/christmas-dining-loop.webm", "assets/video/christmas-dining-loop.mp4");
       })();
     </script>
     <script src="assets/home.js"></script>

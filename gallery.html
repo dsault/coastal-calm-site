@@ -6,6 +6,9 @@
     <title>Gallery | D&D Coastal Calm Resort</title>
     <meta name="description" content="Photos and video of D&D Coastal Calm Resort: infinity pool, ocean views, restaurant dishes, gardens, amenities, and team." />
     <link rel="stylesheet" href="styles.css" />
+    <style>
+      .gallery-dining-frame { margin: 1rem auto 0; }
+    </style>
   </head>
   <body>
     <header class="site-header">
@@ -44,6 +47,17 @@
             <source src="assets/gallery/01eb34ac-88dd-472c-803a-024656e7dd99.mp4" type="video/mp4">
             Your browser does not support the video tag.
           </video>
+        </div>
+      </section>
+
+      <section class="card" id="christmas-dining">
+        <h2>Christmas in the dining room</h2>
+        <p style="color: var(--muted); margin-top: 0; max-width: 70ch;">
+          A muted pan of the indoor ocean-view dining room, with holiday string lights and sunset over the Camotes sea.
+        </p>
+        <div class="sunset-frame gallery-dining-frame">
+          <img class="dining-still" src="assets/video/christmas-dining-poster.webp" alt="Indoor dining room at dusk, with Christmas string lights and the sea through the windows" width="720" height="1280" />
+          <video id="diningLoop" class="dining-loop" poster="assets/video/christmas-dining-poster.jpg" muted loop playsinline preload="none" aria-label="Christmas dining room, muted loop"></video>
         </div>
       </section>
 
@@ -167,6 +181,24 @@
         if (e.key === "ArrowRight") showNext();
       });
       document.getElementById("year").textContent = new Date().getFullYear();
+      (function () {
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        document.documentElement.classList.add(reduce ? "reduce-motion" : "ok-motion");
+        if (reduce) return;
+        var video = document.getElementById("diningLoop");
+        if (!video) return;
+        var webm = document.createElement("source");
+        webm.src = "assets/video/christmas-dining-loop.webm";
+        webm.type = "video/webm";
+        var mp4 = document.createElement("source");
+        mp4.src = "assets/video/christmas-dining-loop.mp4";
+        mp4.type = "video/mp4";
+        video.appendChild(webm);
+        video.appendChild(mp4);
+        video.preload = "metadata";
+        var play = video.play();
+        if (play && play.catch) play.catch(function () {});
+      })();
     </script>
     <script src="/assets/chat-widget.js"></script>
   </body>
